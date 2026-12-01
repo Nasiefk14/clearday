@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import type { Appearance, DebtType, Style } from "@/generated/prisma/client";
 import { monthsToPayoff, rollForward, tally } from "@/lib/budget";
 import { toCents, toDecimalString } from "@/lib/money";
-import type { Cycle } from "@/lib/cycle";
+import { shiftCycle, type Cycle } from "@/lib/cycle";
 
 export class NotFoundError extends Error {
   constructor() {
@@ -32,6 +32,13 @@ export async function updateSettings(
 
 /** Create this cycle's rows by carrying over each open debt's latest earlier entry and each account's latest salary. Idempotent. */
 export async function ensureCycle(userId: string, cycle: Cycle) {
+  // Skipped months (e.g. no visit in October) are filled one by one, so each carries over from the month before.
+  const before = shiftCycle(cycle, -1);
+  const stale = await prisma.debt.count({
+    where: { userId, closedAt: null, entries: { some: { cycle: { lt: before } }, none: { cycle: { gte: before } } } },
+  });
+  if (stale) await ensureCycle(userId, before);
+
   const [debts, accounts] = await Promise.all([
     prisma.debt.findMany({
       where: { userId, closedAt: null },
@@ -61,6 +68,7 @@ export async function ensureCycle(userId: string, cycle: Cycle) {
         cycle,
         balance: toDecimalString(e.balance),
         installment: toDecimalString(e.installment),
+        auto: true,
       })),
       skipDuplicates: true,
     });
@@ -115,6 +123,46 @@ export async function getCycleView(userId: string, cycle: Cycle) {
 }
 
 export type CycleView = Awaited<ReturnType<typeof getCycleView>>;
+
+/** Every month up to `upTo`, spreadsheet-style: each debt's numbers per month plus the month totals. */
+export async function getHistory(userId: string, upTo: Cycle) {
+  await ensureCycle(userId, upTo);
+  const [debts, accounts] = await Promise.all([
+    prisma.debt.findMany({
+      where: { userId, entries: { some: { cycle: { lte: upTo } } } },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        closedAt: true,
+        bankAccount: { select: { name: true } },
+        entries: { where: { cycle: { lte: upTo } }, orderBy: { cycle: "asc" } },
+      },
+    }),
+    prisma.bankMonth.findMany({ where: { bankAccount: { userId }, cycle: { lte: upTo } } }),
+  ]);
+
+  const first = debts.flatMap((d) => d.entries.map((e) => e.cycle as Cycle)).sort()[0];
+  const months: Cycle[] = [];
+  for (let c = first; c && c <= upTo; c = shiftCycle(c, 1)) months.push(c);
+
+  const totals: Record<string, { owed: number; leftOver: number }> = {};
+  for (const m of months) totals[m] = { owed: 0, leftOver: 0 };
+  for (const s of accounts) if (totals[s.cycle]) totals[s.cycle].leftOver += toCents(s.salary);
+
+  const rows = debts.map((d) => {
+    const cells: Record<string, { balance: number; installment: number; auto: boolean; paid: boolean }> = {};
+    for (const e of d.entries) {
+      const cell = { balance: toCents(e.balance), installment: toCents(e.installment), auto: e.auto, paid: e.paid };
+      cells[e.cycle] = cell;
+      totals[e.cycle].owed += cell.balance;
+      totals[e.cycle].leftOver -= cell.installment;
+    }
+    return { id: d.id, name: d.name, type: d.type, account: d.bankAccount.name, closed: d.closedAt !== null, cells };
+  });
+  return { months, debts: rows, totals };
+}
 
 /** Each debt's first recorded balance (up to this cycle), closed debts included: the baseline for progress. */
 async function startingBalances(userId: string, cycle: Cycle) {
@@ -216,6 +264,8 @@ export async function updateEntry(
       paid: data.paid,
       balance: data.balance === undefined ? undefined : toDecimalString(data.balance),
       installment: data.installment === undefined ? undefined : toDecimalString(data.installment),
+      // Typing a number in means it's no longer the carried-over guess.
+      auto: data.balance !== undefined || data.installment !== undefined ? false : undefined,
     },
   });
   assertFound(result.count);

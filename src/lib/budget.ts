@@ -2,16 +2,14 @@
 
 export type Entry = { debtId: string; balance: number; installment: number; paid: boolean };
 
-/** Next cycle's entries: paid debts drop by their installment (never below 0), closed debts are left out. */
+/** Next cycle's entries: paid debts drop by their installment (never below 0), closed debts are left out. A cleared debt costs nothing. */
 export function rollForward(prev: Entry[], openDebtIds: Set<string>): Entry[] {
   return prev
     .filter((e) => openDebtIds.has(e.debtId))
-    .map((e) => ({
-      debtId: e.debtId,
-      installment: e.installment,
-      paid: false,
-      balance: e.paid ? Math.max(0, e.balance - e.installment) : e.balance,
-    }));
+    .map((e) => {
+      const balance = e.paid ? Math.max(0, e.balance - e.installment) : e.balance;
+      return { debtId: e.debtId, balance, installment: balance === 0 ? 0 : e.installment, paid: false };
+    });
 }
 
 export type Totals = { owed: number; toPay: number; salary: number; leftOver: number };

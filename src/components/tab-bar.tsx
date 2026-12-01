@@ -12,6 +12,7 @@ const icon = (d: string) => (
 const TABS = [
   { href: "/dashboard", label: "Home", icon: icon("M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z") },
   { href: "/manage", label: "Debts", icon: icon("M3 6h18M3 12h18M3 18h12") },
+  { href: "/history", label: "History", icon: icon("M3 3h18v18H3zM3 9h18M3 15h18M9 3v18") },
   {
     href: "/settings",
     label: "Settings",
@@ -24,7 +25,7 @@ export function TabBar() {
   const path = usePathname();
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto grid max-w-md grid-cols-3">
+      <ul className="mx-auto grid max-w-md grid-cols-4">
         {TABS.map((t) => {
           const active = path.startsWith(t.href);
           return (

@@ -85,3 +85,10 @@ describe("progress", () => {
     expect(progress(100, 0)).toBe(0);
   });
 });
+
+describe("rollForward when a debt is cleared", () => {
+  it("drops the installment to 0 once the balance reaches 0", () => {
+    const [next] = rollForward([{ debtId: "glasses", balance: 60_000, installment: 60_000, paid: true }], new Set(["glasses"]));
+    expect(next).toEqual({ debtId: "glasses", balance: 0, installment: 0, paid: false });
+  });
+});

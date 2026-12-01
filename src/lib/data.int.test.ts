@@ -6,6 +6,7 @@ import {
   createDebt,
   deleteBankAccount,
   getCycleView,
+  getHistory,
   renameBankAccount,
   setDebtClosed,
   setSalary,
@@ -97,5 +98,60 @@ describe("user isolation", () => {
     const a = await makeUser("a@test.com");
     await createDebt(a.id, debt(a.main, "Card", 1, 1), "2026-11");
     await expect(deleteBankAccount(a.id, a.main)).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe("gaps and history", () => {
+  it("fills skipped months one by one and marks them as filled in", async () => {
+    const u = await makeUser("a@test.com");
+    const card = await createDebt(u.id, debt(u.main, "Card", 300_000, 100_000), "2026-08");
+    const [aug] = await prisma.monthEntry.findMany({ where: { debtId: card.id } });
+    await updateEntry(u.id, aug.id, { paid: true });
+
+    await getCycleView(u.id, "2026-11");
+    const rows = await prisma.monthEntry.findMany({ where: { debtId: card.id }, orderBy: { cycle: "asc" } });
+    expect(rows.map((r) => [r.cycle, Number(r.balance), r.auto])).toEqual([
+      ["2026-08", 3000, false],
+      ["2026-09", 2000, true],
+      ["2026-10", 2000, true],
+      ["2026-11", 2000, true],
+    ]);
+  });
+
+  it("an edited month is no longer marked as filled in", async () => {
+    const u = await makeUser("a@test.com");
+    await createDebt(u.id, debt(u.main, "Card", 300_000, 100_000), "2026-10");
+    const nov = await getCycleView(u.id, "2026-11");
+    const entry = nov.accounts[0].debts[0].entry;
+    await updateEntry(u.id, entry.id, { paid: true });
+    expect((await prisma.monthEntry.findUniqueOrThrow({ where: { id: entry.id } })).auto).toBe(true);
+    await updateEntry(u.id, entry.id, { balance: 250_000 });
+    expect((await prisma.monthEntry.findUniqueOrThrow({ where: { id: entry.id } })).auto).toBe(false);
+  });
+
+  it("history lists every month with each debt's numbers and the month totals", async () => {
+    const u = await makeUser("a@test.com");
+    const card = await createDebt(u.id, debt(u.main, "Card", 200_000, 100_000), "2026-09");
+    await setSalary(u.id, u.main, "2026-09", 1_000_000);
+    const [sep] = await prisma.monthEntry.findMany({ where: { debtId: card.id } });
+    await updateEntry(u.id, sep.id, { paid: true });
+    const loan = await createDebt(u.id, debt(u.savings, "Loan", 50_000, 10_000), "2026-10");
+
+    const h = await getHistory(u.id, "2026-11");
+    expect(h.months).toEqual(["2026-09", "2026-10", "2026-11"]);
+    expect(h.debts.map((d) => d.name)).toEqual(["Card", "Loan"]);
+    const c = h.debts.find((d) => d.id === card.id)!;
+    expect(c.account).toBe("Main");
+    expect(c.cells["2026-09"]).toEqual({ balance: 200_000, installment: 100_000, auto: false, paid: true });
+    expect(c.cells["2026-10"]).toMatchObject({ balance: 100_000, auto: true });
+    expect(h.debts.find((d) => d.id === loan.id)!.cells["2026-09"]).toBeUndefined();
+    expect(h.totals["2026-10"]).toEqual({ owed: 150_000, leftOver: 1_000_000 - 100_000 - 10_000 });
+  });
+
+  it("history never shows another user's debts", async () => {
+    const a = await makeUser("a@test.com");
+    const b = await makeUser("b@test.com");
+    await createDebt(a.id, debt(a.main, "A's card", 1, 1), "2026-11");
+    expect((await getHistory(b.id, "2026-11")).debts).toEqual([]);
   });
 });
