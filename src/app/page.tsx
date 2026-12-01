@@ -3,7 +3,14 @@ import { auth, signIn } from "@/auth";
 import { isAllowed } from "@/lib/access";
 import { Logo } from "@/components/logo";
 
-export default async function Landing() {
+// Auth.js sends failed sign-ins back here with ?error=<code>.
+const SIGN_IN_ERRORS: Record<string, string> = {
+  AccessDenied: "Google didn't confirm that email address, so we couldn't sign you in.",
+  Configuration: "Sign-in isn't set up correctly on our side. Please try again later.",
+};
+
+export default async function Landing({ searchParams }: PageProps<"/">) {
+  const { error } = await searchParams;
   const session = await auth();
   if (session?.user && isAllowed(session.user.email)) redirect("/dashboard");
 
@@ -22,6 +29,11 @@ export default async function Landing() {
             <i key={i} className={`h-5 flex-1 rounded-md ${i < 3 ? "bg-lime" : "bg-[#1c2029]"}`} />
           ))}
         </div>
+        {error && (
+          <p role="alert" className="mt-8 rounded-2xl border border-neg/50 bg-neg/10 px-4 py-3 text-sm">
+            {SIGN_IN_ERRORS[String(error)] ?? "Sign-in didn't work. Please try again."}
+          </p>
+        )}
         <form
           className="mt-auto pt-10"
           action={async () => {

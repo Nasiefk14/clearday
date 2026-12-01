@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SaveButton } from "@/components/save-button";
 import { requireUserId } from "@/auth";
 import { getUser, listForManage } from "@/lib/data";
 import { formatMoney, toCents } from "@/lib/money";
@@ -34,7 +35,7 @@ export default async function ManagePage() {
             <form action={renameBankAccountAction} className="flex flex-1 gap-2">
               <input type="hidden" name="id" value={a.id} />
               <input name="name" required maxLength={60} defaultValue={a.name} aria-label="Account name" className="field" />
-              <button className="btn-ghost">Rename</button>
+              <SaveButton className="btn-ghost">Rename</SaveButton>
             </form>
             {a.debts.length === 0 && (
               <form action={deleteBankAccountAction}>
@@ -46,7 +47,7 @@ export default async function ManagePage() {
         ))}
         <form action={createBankAccountAction} className="flex gap-2">
           <input name="name" required maxLength={60} placeholder="e.g. Main account" aria-label="New account name" className="field" />
-          <button className="btn shrink-0">Add account</button>
+          <SaveButton className="btn shrink-0">Add account</SaveButton>
         </form>
       </Section>
 
@@ -60,7 +61,7 @@ export default async function ManagePage() {
             <Field label="Monthly installment">
               <input name="installment" inputMode="decimal" required placeholder="1500" className="field" />
             </Field>
-            <button className="btn sm:col-span-2">Add debt</button>
+            <SaveButton className="btn sm:col-span-2">Add debt</SaveButton>
           </form>
         </Section>
       )}
@@ -90,7 +91,7 @@ function DebtRow({ debt, accounts, currency }: { debt: Debt; accounts: Account[]
       <form action={updateDebtAction} className="mt-4 grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="id" value={debt.id} />
         <DebtFields accounts={accounts} debt={debt} />
-        <button className="btn-ghost sm:col-span-2">Save details</button>
+        <SaveButton className="btn-ghost sm:col-span-2">Save details</SaveButton>
       </form>
       <form action={setDebtClosedAction} className="mt-2">
         <input type="hidden" name="id" value={debt.id} />

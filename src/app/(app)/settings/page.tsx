@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUserId } from "@/auth";
 import { getUser } from "@/lib/data";
 import { CURRENCIES } from "@/lib/options";
+import { SaveButton } from "@/components/save-button";
 import { signOutAction, updatePreferenceAction, updateSettingsAction } from "../actions";
 
 export default async function SettingsPage() {
@@ -68,7 +69,7 @@ export default async function SettingsPage() {
               ))}
             </select>
           </label>
-          <button className="btn col-span-2">Save</button>
+          <SaveButton className="btn col-span-2">Save</SaveButton>
         </form>
       </Group>
 
