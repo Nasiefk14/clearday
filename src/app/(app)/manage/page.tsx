@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { SaveButton } from "@/components/save-button";
 import { requireUserId } from "@/auth";
 import { getUser, listForManage } from "@/lib/data";
@@ -22,14 +21,32 @@ export default async function ManagePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/dashboard" className="text-sm text-muted">
-          ‹ Home
-        </Link>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight">Bank accounts &amp; debts</h1>
-      </div>
+      <h1 className="text-3xl font-bold tracking-tight">Debts</h1>
 
-      <Section title="Bank accounts" hint="The accounts your payments go off from.">
+      {accounts.some((a) => a.debts.length > 0) && (
+        <Section title="Your debts" hint="Tap one to change its details. Close it once it's paid off or settled.">
+          {accounts.flatMap((a) => a.debts).map((d) => (
+            <DebtRow key={d.id} debt={d} accounts={accounts} currency={user.currency} />
+          ))}
+        </Section>
+      )}
+
+      {accounts.length > 0 && (
+        <Section id="add-debt" title="Add a debt" hint="It starts this month. Change the amounts any month by tapping the debt on Home.">
+          <form action={createDebtAction} className="card grid gap-3 p-4 sm:grid-cols-2">
+            <DebtFields accounts={accounts} />
+            <Field label="Balance owed">
+              <input name="balance" inputMode="decimal" required placeholder="14200" className="field" />
+            </Field>
+            <Field label="Monthly installment">
+              <input name="installment" inputMode="decimal" required placeholder="1500" className="field" />
+            </Field>
+            <SaveButton className="btn sm:col-span-2">Add debt</SaveButton>
+          </form>
+        </Section>
+      )}
+
+      <Section id="accounts" title="Bank accounts" hint="The accounts your payments go off from.">
         {accounts.map((a) => (
           <div key={a.id} className="card flex flex-wrap items-center gap-2 p-3">
             <form action={renameBankAccountAction} className="flex flex-1 gap-2">
@@ -50,29 +67,6 @@ export default async function ManagePage() {
           <SaveButton className="btn shrink-0">Add account</SaveButton>
         </form>
       </Section>
-
-      {accounts.length > 0 && (
-        <Section id="add-debt" title="Add a debt" hint="It starts in this month. Balance and installment can change each month on the account page.">
-          <form action={createDebtAction} className="card grid gap-3 p-4 sm:grid-cols-2">
-            <DebtFields accounts={accounts} />
-            <Field label="Balance owed">
-              <input name="balance" inputMode="decimal" required placeholder="14200" className="field" />
-            </Field>
-            <Field label="Monthly installment">
-              <input name="installment" inputMode="decimal" required placeholder="1500" className="field" />
-            </Field>
-            <SaveButton className="btn sm:col-span-2">Add debt</SaveButton>
-          </form>
-        </Section>
-      )}
-
-      {accounts.some((a) => a.debts.length > 0) && (
-        <Section title="Your debts" hint="Close a debt when it's paid off or settled. It disappears from next month onwards.">
-          {accounts.flatMap((a) => a.debts).map((d) => (
-            <DebtRow key={d.id} debt={d} accounts={accounts} currency={user.currency} />
-          ))}
-        </Section>
-      )}
 
     </div>
   );
