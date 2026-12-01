@@ -7,6 +7,7 @@ import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { DEBT_EMOJI } from "@/lib/options";
 import { Sheet } from "@/components/sheet";
 import { SaveButton } from "@/components/save-button";
+import { InstallCard } from "@/components/install";
 import { saveDebtAction, setDebtClosedAction, setPaidAction, setSalariesAction } from "../actions";
 
 const DAY = 86_400_000;
@@ -71,6 +72,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
 
   return (
     <>
+      <InstallCard />
       <TopBar playful={playful} name={user.name} cycle={cycle} current={current} month={month} />
 
       {playful ? (

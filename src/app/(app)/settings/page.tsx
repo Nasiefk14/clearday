@@ -3,6 +3,7 @@ import { getUser } from "@/lib/data";
 import { CURRENCIES } from "@/lib/options";
 import { SaveButton } from "@/components/save-button";
 import { signOutAction, updatePreferenceAction, updateSettingsAction } from "../actions";
+import { InstallRow } from "@/components/install";
 
 export default async function SettingsPage() {
   const user = await getUser(await requireUserId());
@@ -68,6 +69,8 @@ export default async function SettingsPage() {
           <SaveButton className="btn col-span-2">Save</SaveButton>
         </form>
       </Group>
+
+      <InstallRow />
 
       <Group title="Account">
         <form action={signOutAction}>
