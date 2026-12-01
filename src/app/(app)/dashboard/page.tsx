@@ -6,6 +6,7 @@ import { progress } from "@/lib/budget";
 import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { DEBT_EMOJI } from "@/lib/options";
 import { Sheet } from "@/components/sheet";
+import { SaveButton } from "@/components/save-button";
 import { saveDebtAction, setDebtClosedAction, setPaidAction, setSalariesAction } from "../actions";
 
 const DAY = 86_400_000;
@@ -112,7 +113,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
                 <input name={`salary:${a.id}`} inputMode="decimal" required defaultValue={a.salary / 100} className="field mt-1" />
               </label>
             ))}
-            <button className="btn w-full">Done</button>
+            <SaveButton className="btn w-full">Done</SaveButton>
           </form>
         </Sheet>
       </div>
@@ -197,7 +198,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
                     ))}
                   </select>
                 </Field>
-                <button className="btn col-span-2 mt-1">Done</button>
+                <SaveButton className="btn col-span-2 mt-1">Done</SaveButton>
               </form>
               <form action={setDebtClosedAction} className="mt-3 text-center">
                 <input type="hidden" name="id" value={p.id} />
