@@ -17,7 +17,7 @@ export default async function Landing({ searchParams }: PageProps<"/">) {
   return (
     <main className="flex flex-1 flex-col bg-night px-5 text-white">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col py-6">
-        <Logo />
+        <Logo mark="text-lime" />
         <h1 className="mt-16 text-5xl leading-[1.02] font-bold tracking-tighter">
           Know exactly when you&apos;ll be <span className="text-lime">debt-free.</span>
         </h1>
