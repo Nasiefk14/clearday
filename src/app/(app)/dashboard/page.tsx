@@ -19,13 +19,31 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
   const playful = user.style === "PLAYFUL";
   const money = (c: number) => formatMoney(c, user.currency);
 
-  if (accounts.length === 0) {
+  if (accounts.length === 0 || accounts.every((a) => a.debts.length === 0)) {
+    const steps = [
+      { done: accounts.length > 0, title: "Add your bank accounts", hint: "The accounts your payments go off from" },
+      { done: false, title: "Add what you owe", hint: "Each debt, what's left on it and what you pay each month" },
+      { done: false, title: "Enter your salary", hint: "Then you'll see what's left over and your debt-free date" },
+    ];
     return (
-      <div className="mt-10">
-        <h1 className="text-4xl font-bold tracking-tight">Welcome to Clearday</h1>
-        <p className="mt-3 text-muted">Add the bank accounts your payments go off from, then add what you owe.</p>
-        <Link href="/manage" className="btn mt-6 w-full">
-          Set up my accounts
+      <div className="mt-6">
+        <h1 className="text-3xl font-bold tracking-tight">Let&apos;s get you set up</h1>
+        <p className="mt-2 text-muted">Three steps, about five minutes.</p>
+        <ol className="mt-6 space-y-2">
+          {steps.map((s, i) => (
+            <li key={s.title} className={`card flex gap-3 p-4 ${s.done ? "opacity-55" : ""}`}>
+              <span className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${s.done ? "bg-lime text-night" : "bg-empty"}`}>
+                {s.done ? "✓" : i + 1}
+              </span>
+              <span>
+                <span className="block font-semibold">{s.title}</span>
+                <span className="block text-sm text-muted">{s.hint}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <Link href={accounts.length ? "/manage#add-debt" : "/manage#accounts"} className="btn mt-6 w-full">
+          {accounts.length ? "Add my first debt" : "Add a bank account"}
         </Link>
       </div>
     );
@@ -100,6 +118,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
               <span className={`block text-[22px] font-bold ${totals.total.leftOver < 0 ? "text-red-700" : ""}`}>
                 {money(totals.total.leftOver)}
               </span>
+              <span className="block text-xs font-semibold text-lime-ink">Edit salary ›</span>
             </>
           }
         >
@@ -119,7 +138,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
       </div>
 
       <h2 className={`mt-6 mb-2 flex justify-between px-0.5 ${playful ? "font-black" : "text-sm text-muted"}`}>
-        {playful ? "This month's payments" : "This month"}
+        <span>
+          {playful ? "This month's payments" : "This month"}
+          <span className="block text-xs font-normal text-muted">Tap a debt to edit · tick when paid</span>
+        </span>
         <span className="text-sm font-semibold text-muted">
           {paidCount} of {payments.length} paid
         </span>
@@ -250,9 +272,6 @@ function TopBar({ playful, name, cycle, current, month }: { playful: boolean; na
             </span>
           )}
         </div>
-        <Link href="/settings" aria-label="Settings" className="grid size-9 place-items-center rounded-full text-lg text-muted hover:bg-card">
-          ⚙︎
-        </Link>
       </nav>
     </header>
   );

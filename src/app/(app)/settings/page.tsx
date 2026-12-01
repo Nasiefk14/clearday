@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { requireUserId } from "@/auth";
 import { getUser } from "@/lib/data";
 import { CURRENCIES } from "@/lib/options";
@@ -10,10 +9,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <Link href="/dashboard" className="text-sm text-muted">
-        ‹ Home
-      </Link>
-      <h1 className="mt-1 text-3xl font-bold tracking-tight">Settings</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
 
       <Group title="Style">
         <form action={updatePreferenceAction} className="grid grid-cols-2 gap-2.5">
@@ -73,12 +69,9 @@ export default async function SettingsPage() {
         </form>
       </Group>
 
-      <Group title="Your data">
-        <Link href="/manage" className="card flex justify-between p-4 font-semibold">
-          Bank accounts &amp; debts <span className="text-muted">›</span>
-        </Link>
+      <Group title="Account">
         <form action={signOutAction}>
-          <button className="card mt-1.5 flex w-full justify-between p-4 font-semibold">
+          <button className="card flex w-full justify-between p-4 font-semibold">
             Sign out <span className="text-muted">›</span>
           </button>
         </form>
@@ -90,7 +83,7 @@ export default async function SettingsPage() {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="mx-1 mt-6 mb-2 text-xs font-semibold tracking-widest text-muted uppercase">{title}</h2>
+      <h2 className="mx-1 mt-6 mb-2 text-sm font-semibold text-muted">{title}</h2>
       {children}
     </section>
   );
