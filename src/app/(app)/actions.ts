@@ -2,6 +2,7 @@
 
 // Every action: validate input with zod, take the user id from the session (never the form), call the data layer.
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUserId, signOut } from "@/auth";
 import * as data from "@/lib/data";
@@ -174,6 +175,12 @@ export async function updateSettingsAction(fd: FormData) {
     .parse(form(fd));
   await data.updateSettings(userId, input);
   done();
+}
+
+export async function deleteAccountAction() {
+  const userId = await requireUserId();
+  await data.deleteUser(userId); // the session row goes with it, so the browser is signed out too
+  redirect("/");
 }
 
 export async function signOutAction() {

@@ -361,3 +361,54 @@ export async function stopCost(userId: string, id: string, cycle: Cycle) {
 export function listCosts(userId: string) {
   return prisma.cost.findMany({ where: { userId, toCycle: null }, orderBy: { createdAt: "asc" } });
 }
+
+// ---------- your data ----------
+
+/** Everything stored about the user, as plain JSON for "Download my data". Amounts are decimal strings, e.g. "1500.5". */
+export async function exportData(userId: string) {
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: {
+      email: true,
+      name: true,
+      currency: true,
+      payday: true,
+      style: true,
+      appearance: true,
+      createdAt: true,
+      bankAccounts: { orderBy: { createdAt: "asc" }, select: { name: true, months: { orderBy: { cycle: "asc" }, select: { cycle: true, salary: true } } } },
+      debts: {
+        orderBy: { createdAt: "asc" },
+        select: {
+          name: true,
+          type: true,
+          interestRate: true,
+          dueDay: true,
+          closedAt: true,
+          createdAt: true,
+          bankAccount: { select: { name: true } },
+          entries: { orderBy: { cycle: "asc" }, select: { cycle: true, balance: true, installment: true, paid: true, auto: true } },
+        },
+      },
+      costs: { orderBy: { createdAt: "asc" }, select: { name: true, amount: true, fromCycle: true, toCycle: true, bankAccount: { select: { name: true } } } },
+    },
+  });
+  const { bankAccounts, debts, costs, ...settings } = user;
+  return {
+    exportedAt: new Date().toISOString(),
+    user: settings,
+    bankAccounts: bankAccounts.map((a) => ({ name: a.name, months: a.months.map((m) => ({ cycle: m.cycle, salary: m.salary.toString() })) })),
+    debts: debts.map((d) => ({
+      ...d,
+      interestRate: d.interestRate?.toString() ?? null,
+      bankAccount: d.bankAccount.name,
+      entries: d.entries.map((e) => ({ ...e, balance: e.balance.toString(), installment: e.installment.toString() })),
+    })),
+    costs: costs.map((c) => ({ ...c, amount: c.amount.toString(), bankAccount: c.bankAccount.name })),
+  };
+}
+
+/** Deletes the user and, by cascade, their sessions, accounts, debts, months and costs. */
+export async function deleteUser(userId: string) {
+  await prisma.user.delete({ where: { id: userId } });
+}

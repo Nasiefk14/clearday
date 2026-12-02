@@ -174,6 +174,7 @@ const STEPS = [
 const TRUST = [
   { title: "No bank logins", text: "You type the numbers. Nothing connects to your bank." },
   { title: "Google sign-in only", text: "There's no password to leak, and only invited accounts get in." },
+  { title: "Yours to take or delete", text: "Download everything as a file, or delete your account and all of it goes." },
   { title: "Open source", text: "The code is public on GitHub, so anyone can check what it does." },
 ];
 
@@ -259,7 +260,7 @@ export default async function Landing({ searchParams }: PageProps<"/">) {
 
         <section className="border-t border-white/8 py-20">
           <h2 className={h2}>Private by design</h2>
-          <ul className="mt-10 grid gap-6 min-[880px]:grid-cols-3">
+          <ul className="mt-10 grid gap-6 min-[880px]:grid-cols-2">
             {TRUST.map((t) => (
               <li key={t.title} className="border-t border-white/8 pt-4">
                 <b className="mb-1 block text-[17px] font-medium">{t.title}</b>
