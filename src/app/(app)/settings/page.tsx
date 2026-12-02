@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUserId } from "@/auth";
 import { getUser } from "@/lib/data";
 import { CURRENCIES } from "@/lib/options";
@@ -180,6 +181,9 @@ export default async function SettingsPage() {
               </CloseSheetButton>
             </Sheet>
           </div>
+          <Link href="/privacy" className="flex justify-between p-4 font-semibold">
+            Privacy policy <span className="text-muted">›</span>
+          </Link>
         </div>
       </Group>
 

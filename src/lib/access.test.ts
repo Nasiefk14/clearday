@@ -13,4 +13,10 @@ describe("isAllowed", () => {
     expect(isAllowed(null, list)).toBe(false);
     expect(isAllowed("me@gmail.com", "")).toBe(false);
   });
+  it("lets any signed-in Google email in when the list is *", () => {
+    expect(isAllowed("stranger@gmail.com", "*")).toBe(true);
+    expect(isAllowed("stranger@gmail.com", " * ")).toBe(true);
+    expect(isAllowed("", "*")).toBe(false);
+    expect(isAllowed(null, "*")).toBe(false);
+  });
 });
