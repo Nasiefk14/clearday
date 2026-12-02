@@ -67,9 +67,15 @@ export function cycleMonthLabel(cycle: Cycle): string {
   return new Date(Date.UTC(y, m0, 1)).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-/** The cycle to show: the requested one if valid and not in the future, otherwise the current one. */
+/** "December" for the month a cycle starts in. */
+export function cycleMonthName(cycle: Cycle): string {
+  const { y, m0 } = parts(cycle);
+  return new Date(Date.UTC(y, m0, 1)).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+}
+
+/** The cycle to show: the requested one if valid and at most one month ahead (planning), otherwise the current one. */
 export function pickCycle(requested: unknown, payday: number, now = new Date()): { cycle: Cycle; current: Cycle } {
   const current = cycleFor(now, payday);
-  const cycle = isCycle(requested) && requested <= current ? requested : current;
+  const cycle = isCycle(requested) && requested <= shiftCycle(current, 1) ? requested : current;
   return { cycle, current };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cycleFor, cycleMonthLabel, cycleRange, dueDateIn, formatCycle, pickCycle, shiftCycle } from "./cycle";
+import { cycleFor, cycleMonthLabel, cycleMonthName, cycleRange, dueDateIn, formatCycle, pickCycle, shiftCycle } from "./cycle";
 
 const d = (s: string) => new Date(`${s}T12:00:00Z`);
 
@@ -63,6 +63,7 @@ describe("labels", () => {
   it("formats a cycle range and month", () => {
     expect(formatCycle("2026-11", 25)).toBe("25 Nov – 24 Dec");
     expect(cycleMonthLabel("2027-10")).toBe("Oct 2027");
+    expect(cycleMonthName("2026-12")).toBe("December");
   });
 });
 
@@ -72,8 +73,9 @@ describe("pickCycle", () => {
     expect(pickCycle(undefined, 25, now)).toEqual({ cycle: "2026-11", current: "2026-11" });
     expect(pickCycle("garbage", 25, now).cycle).toBe("2026-11");
   });
-  it("allows past cycles but not future ones", () => {
+  it("allows past cycles and one month ahead, no further", () => {
     expect(pickCycle("2026-09", 25, now).cycle).toBe("2026-09");
+    expect(pickCycle("2026-12", 25, now)).toEqual({ cycle: "2026-12", current: "2026-11" });
     expect(pickCycle("2027-01", 25, now).cycle).toBe("2026-11");
   });
 });
