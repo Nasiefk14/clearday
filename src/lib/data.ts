@@ -19,7 +19,7 @@ const assertFound = (count: number) => {
 export function getUser(userId: string) {
   return prisma.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { id: true, name: true, email: true, image: true, currency: true, payday: true, style: true, appearance: true },
+    select: { id: true, name: true, email: true, image: true, currency: true, payday: true, style: true, appearance: true, notifyHour: true, notifyOff: true },
   });
 }
 
@@ -375,6 +375,9 @@ export async function exportData(userId: string) {
       payday: true,
       style: true,
       appearance: true,
+      timeZone: true,
+      notifyHour: true,
+      notifyOff: true,
       createdAt: true,
       bankAccounts: { orderBy: { createdAt: "asc" }, select: { name: true, months: { orderBy: { cycle: "asc" }, select: { cycle: true, salary: true } } } },
       debts: {
@@ -411,4 +414,28 @@ export async function exportData(userId: string) {
 /** Deletes the user and, by cascade, their sessions, accounts, debts, months and costs. */
 export async function deleteUser(userId: string) {
   await prisma.user.delete({ where: { id: userId } });
+}
+
+// ---------- notifications ----------
+
+export type PushKeys = { endpoint: string; p256dh: string; auth: string };
+
+/** Remembers this phone for push. A phone belongs to whoever turned notifications on last, so a shared device follows the sign-in. */
+export async function savePushSubscription(userId: string, sub: PushKeys, timeZone: string) {
+  await prisma.$transaction([
+    prisma.pushSubscription.upsert({ where: { endpoint: sub.endpoint }, create: { userId, ...sub }, update: { userId, p256dh: sub.p256dh, auth: sub.auth } }),
+    prisma.user.update({ where: { id: userId }, data: { timeZone } }),
+  ]);
+}
+
+export async function removePushSubscription(userId: string, endpoint: string) {
+  await prisma.pushSubscription.deleteMany({ where: { userId, endpoint } });
+}
+
+export function listPushSubscriptions(userId: string) {
+  return prisma.pushSubscription.findMany({ where: { userId } });
+}
+
+export async function updateNotifySettings(userId: string, input: { notifyHour: number; notifyOff: string[] }) {
+  await prisma.user.update({ where: { id: userId }, data: { notifyHour: input.notifyHour, notifyOff: input.notifyOff } });
 }

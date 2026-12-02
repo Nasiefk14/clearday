@@ -4,6 +4,10 @@ import {
   NotFoundError,
   createBankAccount,
   createCost,
+  listPushSubscriptions,
+  removePushSubscription,
+  savePushSubscription,
+  updateNotifySettings,
   deleteUser,
   exportData,
   createDebt,
@@ -261,5 +265,38 @@ describe("your data", () => {
     expect(await prisma.debt.count({ where: { userId: a.id } })).toBe(0);
     expect(await prisma.cost.count({ where: { userId: a.id } })).toBe(0);
     expect(await prisma.debt.count({ where: { userId: b.id } })).toBe(1);
+  });
+});
+
+describe("notifications", () => {
+  const sub = (n: number) => ({ endpoint: `https://push.example/${n}`, p256dh: `key${n}`, auth: `auth${n}` });
+
+  it("saves a phone once, moves it to whoever signed in last, and stores the time zone", async () => {
+    const a = await makeUser("a@test.com");
+    const b = await makeUser("b@test.com");
+    await savePushSubscription(a.id, sub(1), "Europe/London");
+    await savePushSubscription(a.id, sub(1), "Europe/London");
+    expect(await listPushSubscriptions(a.id)).toHaveLength(1);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: a.id } })).timeZone).toBe("Europe/London");
+
+    await savePushSubscription(b.id, sub(1), "Africa/Johannesburg"); // same phone, now B's
+    expect(await listPushSubscriptions(a.id)).toHaveLength(0);
+    expect(await listPushSubscriptions(b.id)).toHaveLength(1);
+  });
+
+  it("only removes your own phone", async () => {
+    const a = await makeUser("a@test.com");
+    const b = await makeUser("b@test.com");
+    await savePushSubscription(a.id, sub(1), "UTC");
+    await removePushSubscription(b.id, sub(1).endpoint);
+    expect(await listPushSubscriptions(a.id)).toHaveLength(1);
+    await removePushSubscription(a.id, sub(1).endpoint);
+    expect(await listPushSubscriptions(a.id)).toHaveLength(0);
+  });
+
+  it("stores the reminder time and which reminders are off", async () => {
+    const a = await makeUser("a@test.com");
+    await updateNotifySettings(a.id, { notifyHour: 18, notifyOff: ["overdue"] });
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: a.id } })).toMatchObject({ notifyHour: 18, notifyOff: ["overdue"] });
   });
 });

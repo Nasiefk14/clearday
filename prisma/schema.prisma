@@ -10,23 +10,27 @@ datasource db {
 // ---------- Auth.js (Prisma adapter) ----------
 
 model User {
-  id            String    @id @default(cuid())
+  id            String     @id @default(cuid())
   name          String?
-  email         String    @unique
+  email         String     @unique
   emailVerified DateTime?
   image         String?
-  currency      String    @default("ZAR")
-  payday        Int       @default(25) // 1–31, clamped to month length
-  style         Style     @default(BOLD)
+  currency      String     @default("ZAR")
+  payday        Int        @default(25) // 1–31, clamped to month length
+  style         Style      @default(BOLD)
   appearance    Appearance @default(SYSTEM)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  timeZone      String     @default("Africa/Johannesburg") // IANA name, taken from the browser when notifications are turned on
+  notifyHour    Int        @default(8) // local hour (0–23) reminders are sent at
+  notifyOff     String[]   @default([]) // reminder types the user switched off; everything else is on
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
-  accounts     Account[]
-  sessions     Session[]
-  bankAccounts BankAccount[]
-  debts        Debt[]
-  costs        Cost[]
+  accounts          Account[]
+  sessions          Session[]
+  bankAccounts      BankAccount[]
+  debts             Debt[]
+  costs             Cost[]
+  pushSubscriptions PushSubscription[]
 }
 
 model Account {
@@ -162,6 +166,20 @@ model Cost {
 
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   bankAccount BankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One browser/phone that agreed to receive notifications (Web Push).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }

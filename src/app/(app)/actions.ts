@@ -9,6 +9,8 @@ import * as data from "@/lib/data";
 import { cycleFor, isCycle } from "@/lib/cycle";
 import { parseMoney } from "@/lib/money";
 import { CURRENCIES, DEBT_TYPES } from "@/lib/options";
+import { REMINDER_IDS } from "@/lib/reminders";
+import { sendPush } from "@/lib/push";
 
 const id = z.string().min(1).max(50);
 const name = z.string().trim().min(1, "Give it a name").max(60);
@@ -181,6 +183,39 @@ export async function deleteAccountAction() {
   const userId = await requireUserId();
   await data.deleteUser(userId); // the session row goes with it, so the browser is signed out too
   redirect("/");
+}
+
+// ---------- notifications ----------
+
+const pushKeys = z.object({
+  endpoint: z.string().url().startsWith("https://").max(1000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+});
+
+/** Called from the browser right after it subscribes: remembers this phone and the user's time zone. */
+export async function savePushSubscriptionAction(sub: unknown, timeZone: unknown) {
+  const userId = await requireUserId();
+  const { endpoint, keys } = pushKeys.parse(sub);
+  const tz = z.string().max(64).refine((t) => Intl.supportedValuesOf("timeZone").includes(t) || t === "UTC").catch("Africa/Johannesburg").parse(timeZone);
+  await data.savePushSubscription(userId, { endpoint, ...keys }, tz);
+}
+
+export async function removePushSubscriptionAction(endpoint: unknown) {
+  const userId = await requireUserId();
+  await data.removePushSubscription(userId, z.string().max(1000).parse(endpoint));
+}
+
+export async function sendTestPushAction(): Promise<number> {
+  const userId = await requireUserId();
+  return sendPush(userId, { title: "Clearday", body: "Notifications are on. You'll get your reminders here.", url: "/settings" });
+}
+
+export async function updateNotifyAction(fd: FormData) {
+  const userId = await requireUserId();
+  const notifyHour = z.coerce.number().int().min(0).max(23).parse(fd.get("notifyHour"));
+  const on = new Set(fd.getAll("on").map(String));
+  await data.updateNotifySettings(userId, { notifyHour, notifyOff: REMINDER_IDS.filter((r) => !on.has(r)) });
+  done();
 }
 
 export async function signOutAction() {
