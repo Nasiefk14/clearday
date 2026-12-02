@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signIn } from "@/auth";
 import { isAllowed } from "@/lib/access";
@@ -281,7 +282,12 @@ export default async function Landing({ searchParams }: PageProps<"/">) {
         </section>
 
         <footer className="flex justify-between border-t border-white/8 py-8 text-[13px] text-[#8b90a0]">
-          <span>clearday · free and open source</span>
+          <span>
+            clearday · free and open source ·{" "}
+            <Link href="/privacy" className="transition-colors hover:text-white">
+              Privacy
+            </Link>
+          </span>
           <a href={REPO} className="transition-colors hover:text-white">
             v{version} · GitHub
           </a>

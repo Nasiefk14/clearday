@@ -10,7 +10,7 @@ You'll get a reply within a few days.
 
 ## How data is protected
 
-- Sign-in is Google OAuth only. There are no passwords, and new accounts need an invite (`ALLOWED_EMAILS`).
+- Sign-in is Google OAuth only. There are no passwords, and who can sign up is set by `ALLOWED_EMAILS`: a list of emails, or `*` for anyone with a Google account. See the [privacy policy](https://clearday-omega.vercel.app/privacy).
 - Sessions are stored server-side and can be revoked.
 - Every database query is scoped to the signed-in user in one data layer (`src/lib/data.ts`), and an
   integration test checks that one user can't read or change another user's data.

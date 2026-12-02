@@ -17,7 +17,7 @@
 - **Debt-free date.** A payoff date for every debt (including interest, if you add the rate) and one overall date.
 - **Due-soon hints** for installments that aren't ticked off yet.
 - **Two styles, light and dark.** Bold or Playful, following your phone's light/dark setting or your choice.
-- **Private.** Google sign-in only, invite-only, no bank connections. See [SECURITY.md](SECURITY.md).
+- **Private.** Google sign-in only, no bank connections, no tracking. See [SECURITY.md](SECURITY.md) and the [privacy policy](https://clearday-omega.vercel.app/privacy).
 
 ## Tech
 
@@ -38,7 +38,7 @@ npm run db:seed               # optional: fake demo data
 npm run dev
 ```
 
-Add your Google email to `ALLOWED_EMAILS` in `.env` so you can sign in.
+Add your Google email to `ALLOWED_EMAILS` in `.env` so you can sign in (or `*` to let any Google account in).
 
 ## Tests
 
@@ -50,7 +50,7 @@ npm run test:unit    # just the pure logic, no database
 ## Roadmap
 
 - [x] Accounts, debts, salary, monthly carry-over, totals
-- [x] Google sign-in with an invite list
+- [x] Google sign-in, open to anyone or limited to an invite list
 - [ ] Payoff calculator: estimate from your real balance history, "what if I pay extra?"
 - [ ] Public landing page with a live demo (no sign-up)
 - [ ] Suggestions board and "What's new" page
