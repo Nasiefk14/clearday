@@ -119,7 +119,10 @@ export async function getCycleView(userId: string, cycle: Cycle) {
   );
   const startedByDebt = await startingBalances(userId, cycle);
   const started = [...startedByDebt.values()].reduce((a, b) => a + b, 0);
-  return { accounts: view, totals, started, startedByDebt };
+  // The earliest month with any debt: the month arrows stop here, and null means a brand-new user.
+  const firstEntry = await prisma.monthEntry.findFirst({ where: { debt: { userId } }, orderBy: { cycle: "asc" }, select: { cycle: true } });
+  const first = (firstEntry?.cycle as Cycle | undefined) ?? null;
+  return { accounts: view, totals, started, startedByDebt, first };
 }
 
 export type CycleView = Awaited<ReturnType<typeof getCycleView>>;
@@ -251,6 +254,11 @@ export async function setDebtClosed(userId: string, id: string, closed: boolean)
   assertFound(
     (await prisma.debt.updateMany({ where: { id, userId }, data: { closedAt: closed ? new Date() : null } })).count,
   );
+}
+
+/** For debts added by mistake. Its months go too (cascade). Paid-off debts should be closed instead, to keep history. */
+export async function deleteDebt(userId: string, id: string) {
+  assertFound((await prisma.debt.deleteMany({ where: { id, userId } })).count);
 }
 
 export async function updateEntry(

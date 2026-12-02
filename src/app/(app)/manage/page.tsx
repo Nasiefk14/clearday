@@ -1,6 +1,8 @@
 import { SaveButton } from "@/components/save-button";
 import { requireUserId } from "@/auth";
-import { getUser, listForManage } from "@/lib/data";
+import { ensureCycle, getUser, listForManage } from "@/lib/data";
+import { cycleFor, cycleMonthLabel, type Cycle } from "@/lib/cycle";
+import { DeleteDebt } from "@/components/delete-debt";
 import { formatMoney, toCents } from "@/lib/money";
 import { DEBT_TYPES } from "@/lib/options";
 import {
@@ -8,6 +10,7 @@ import {
   createDebtAction,
   deleteBankAccountAction,
   renameBankAccountAction,
+  saveDebtAction,
   setDebtClosedAction,
   updateDebtAction,
 } from "../actions";
@@ -17,14 +20,17 @@ type Debt = Account["debts"][number];
 
 export default async function ManagePage() {
   const userId = await requireUserId();
-  const [user, accounts] = await Promise.all([getUser(userId), listForManage(userId)]);
+  const user = await getUser(userId);
+  // Bring debts up to this month first, so the amounts below are this month's, the same as on Home.
+  await ensureCycle(userId, cycleFor(new Date(), user.payday));
+  const accounts = await listForManage(userId);
 
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold tracking-tight">Debts</h1>
 
       {accounts.some((a) => a.debts.length > 0) && (
-        <Section title="Your debts" hint="Tap one to change its details. Close it once it's paid off or settled.">
+        <Section title="Your debts" hint="Tap one to change its amounts or details. Close it once it's paid off or settled.">
           {accounts.flatMap((a) => a.debts).map((d) => (
             <DebtRow key={d.id} debt={d} accounts={accounts} currency={user.currency} />
           ))}
@@ -32,7 +38,7 @@ export default async function ManagePage() {
       )}
 
       {accounts.length > 0 && (
-        <Section id="add-debt" title="Add a debt" hint="It starts this month. Change the amounts any month by tapping the debt on Home.">
+        <Section id="add-debt" title="Add a debt" hint="It starts this month. Change its amounts later here or by tapping it on Home.">
           <form action={createDebtAction} className="card grid gap-3 p-4 sm:grid-cols-2">
             <DebtFields accounts={accounts} />
             <Field label="Balance owed">
@@ -82,8 +88,21 @@ function DebtRow({ debt, accounts, currency }: { debt: Debt; accounts: Account[]
           {debt.closedAt ? "Closed" : latest ? `${formatMoney(toCents(latest.balance), currency)} owed` : ""}
         </span>
       </summary>
-      <form action={updateDebtAction} className="mt-4 grid gap-3 sm:grid-cols-2">
+      {/* Open debts edit this month's amounts too; closed ones only their details. */}
+      <form action={latest && !debt.closedAt ? saveDebtAction : updateDebtAction} className="mt-4 grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="id" value={debt.id} />
+        {latest && !debt.closedAt && (
+          <div className="grid grid-cols-2 gap-3 rounded-2xl bg-field p-3 sm:col-span-2">
+            <input type="hidden" name="entryId" value={latest.id} />
+            <p className="col-span-2 text-sm font-semibold">This month ({cycleMonthLabel(latest.cycle as Cycle).split(" ")[0]})</p>
+            <Field label="Still owe">
+              <input name="balance" inputMode="decimal" required defaultValue={toCents(latest.balance) / 100} className="field" />
+            </Field>
+            <Field label="Pay each month">
+              <input name="installment" inputMode="decimal" required defaultValue={toCents(latest.installment) / 100} className="field" />
+            </Field>
+          </div>
+        )}
         <DebtFields accounts={accounts} debt={debt} />
         <SaveButton className="btn-ghost sm:col-span-2">Save details</SaveButton>
       </form>
@@ -92,6 +111,10 @@ function DebtRow({ debt, accounts, currency }: { debt: Debt; accounts: Account[]
         <input type="hidden" name="closed" value={debt.closedAt ? "0" : "1"} />
         <button className="text-sm font-semibold text-muted underline">{debt.closedAt ? "Reopen this debt" : "Close this debt"}</button>
       </form>
+      <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
+        <span className="text-sm text-muted">Added by mistake?</span>
+        <DeleteDebt id={debt.id} name={debt.name} />
+      </div>
     </details>
   );
 }

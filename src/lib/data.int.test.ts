@@ -5,6 +5,7 @@ import {
   createBankAccount,
   createDebt,
   deleteBankAccount,
+  deleteDebt,
   getCycleView,
   getHistory,
   renameBankAccount,
@@ -87,6 +88,7 @@ describe("user isolation", () => {
     await expect(setSalary(b.id, a.main, "2026-11", 1)).rejects.toThrow(NotFoundError);
     await expect(renameBankAccount(b.id, a.main, "hacked")).rejects.toThrow(NotFoundError);
     await expect(deleteBankAccount(b.id, a.savings)).rejects.toThrow(NotFoundError);
+    await expect(deleteDebt(b.id, aDebt.id)).rejects.toThrow(NotFoundError);
     await expect(createDebt(b.id, debt(a.main, "sneaky", 1, 1), "2026-11")).rejects.toThrow(NotFoundError);
 
     const after = await getCycleView(a.id, "2026-11");
@@ -153,5 +155,24 @@ describe("gaps and history", () => {
     const b = await makeUser("b@test.com");
     await createDebt(a.id, debt(a.main, "A's card", 1, 1), "2026-11");
     expect((await getHistory(b.id, "2026-11")).debts).toEqual([]);
+  });
+});
+
+describe("deleting and first month", () => {
+  it("deletes a debt with all its months", async () => {
+    const a = await makeUser("a@test.com");
+    const card = await createDebt(a.id, debt(a.main, "Card", 3000, 1000), "2026-09");
+    await getCycleView(a.id, "2026-11"); // carries it into Oct and Nov
+    await deleteDebt(a.id, card.id);
+    expect(await prisma.debt.count()).toBe(0);
+    expect(await prisma.monthEntry.count()).toBe(0);
+  });
+
+  it("knows the first month with any debt, or null when there is none", async () => {
+    const a = await makeUser("a@test.com");
+    expect((await getCycleView(a.id, "2026-11")).first).toBeNull();
+    await createDebt(a.id, debt(a.main, "Card", 3000, 1000), "2026-09");
+    await createDebt(a.id, debt(a.savings, "Loan", 3000, 1000), "2026-10");
+    expect((await getCycleView(a.id, "2026-11")).first).toBe("2026-09");
   });
 });
