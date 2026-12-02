@@ -11,7 +11,7 @@ import {
 } from "../actions";
 import { PushSwitch } from "@/components/notifications";
 import { REMINDERS } from "@/lib/reminders";
-import { pushConfigured } from "@/lib/push";
+import { vapidPublicKey } from "@/lib/push";
 import { CloseSheetButton, Sheet } from "@/components/sheet";
 import { InstallRow } from "@/components/install";
 
@@ -114,7 +114,7 @@ export default async function SettingsPage() {
       <InstallRow />
 
       <Group title="Notifications">
-        <PushSwitch vapidKey={pushConfigured ? process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY! : null} />
+        <PushSwitch vapidKey={vapidPublicKey} />
         <form action={updateNotifyAction} className="card mt-2 divide-y divide-line">
           {REMINDERS.map((r) => (
             <label key={r.id} className="flex cursor-pointer items-center gap-3 p-4">

@@ -3,8 +3,11 @@ import { prisma } from "@/lib/prisma";
 
 export type PushMessage = { title: string; body: string; url?: string };
 
-const { VAPID_PRIVATE_KEY, NEXT_PUBLIC_VAPID_PUBLIC_KEY: VAPID_PUBLIC_KEY, VAPID_SUBJECT } = process.env;
+// The public key reaches the browser as a prop from the server-rendered Settings page, so it needs no NEXT_PUBLIC_ prefix.
+const { VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, VAPID_SUBJECT } = process.env;
 export const pushConfigured = Boolean(VAPID_PRIVATE_KEY && VAPID_PUBLIC_KEY);
+/** Safe to show: browsers need it to subscribe. null until push is set up. */
+export const vapidPublicKey = pushConfigured ? VAPID_PUBLIC_KEY! : null;
 if (pushConfigured) webpush.setVapidDetails(VAPID_SUBJECT || "https://clearday-omega.vercel.app", VAPID_PUBLIC_KEY!, VAPID_PRIVATE_KEY!);
 
 /** Sends to every phone the user turned notifications on for. Phones that unsubscribed (404/410) are forgotten. Returns how many got it. */
