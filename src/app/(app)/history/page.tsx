@@ -48,7 +48,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/history"
 
 const short = (c: Cycle) => cycleMonthLabel(c).split(" ");
 
-function Table({ history: { months, debts, totals }, money }: { history: History; money: Money }) {
+function Table({ history: { months, debts, totals, costs }, money }: { history: History; money: Money }) {
   return (
     <>
       <p className="mb-2 text-xs text-muted">Swipe sideways for older months · grey = filled in for you</p>
@@ -97,6 +97,9 @@ function Table({ history: { months, debts, totals }, money }: { history: History
                 <td className="border-b border-line pr-3" />
               </tr>
             ))}
+            {months.some((m) => costs[m] > 0) && (
+              <TotalRow label="Monthly costs" months={months} value={(m) => <span className="text-muted">{costs[m] ? money(costs[m]) : "—"}</span>} />
+            )}
             <TotalRow label="Total owed" months={months} value={(m) => <b>{money(totals[m].owed)}</b>} />
             <TotalRow
               label="Left over"

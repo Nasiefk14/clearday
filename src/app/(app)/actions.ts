@@ -81,6 +81,30 @@ export async function setDebtClosedAction(fd: FormData) {
   done();
 }
 
+const costFields = { bankAccountId: id, name, amount: money };
+const thisCycle = async (userId: string) => cycleFor(new Date(), (await data.getUser(userId)).payday);
+
+export async function createCostAction(fd: FormData) {
+  const userId = await requireUserId();
+  const input = z.object(costFields).parse(form(fd));
+  await data.createCost(userId, input, await thisCycle(userId));
+  done();
+}
+
+export async function updateCostAction(fd: FormData) {
+  const userId = await requireUserId();
+  const { id: costId, ...input } = z.object({ id, ...costFields }).parse(form(fd));
+  await data.updateCost(userId, costId, input);
+  done();
+}
+
+export async function stopCostAction(fd: FormData) {
+  const userId = await requireUserId();
+  const input = z.object({ id }).parse(form(fd));
+  await data.stopCost(userId, input.id, await thisCycle(userId));
+  done();
+}
+
 export async function deleteDebtAction(fd: FormData) {
   const userId = await requireUserId();
   const input = z.object({ id }).parse(form(fd));

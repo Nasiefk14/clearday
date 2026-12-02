@@ -88,6 +88,7 @@ export async function getCycleView(userId: string, cycle: Cycle) {
         orderBy: { createdAt: "asc" },
         include: { entries: { where: { cycle } } },
       },
+      costs: { where: runningIn(cycle), orderBy: { createdAt: "asc" } },
     },
   });
 
@@ -111,11 +112,16 @@ export async function getCycleView(userId: string, cycle: Cycle) {
         monthsLeft: monthsToPayoff(balance, installment, rate),
       };
     }),
+    costs: a.costs.map((c) => ({ id: c.id, name: c.name, amount: toCents(c.amount) })),
   }));
 
   const totals = tally(
     view.map((a) => ({ id: a.id, salary: a.salary })),
-    view.flatMap((a) => a.debts.map((d) => ({ bankAccountId: a.id, ...d.entry }))),
+    [
+      ...view.flatMap((a) => a.debts.map((d) => ({ bankAccountId: a.id, ...d.entry }))),
+      // A cost is a payment with nothing owed: it adds to "going out" but never to the balance.
+      ...view.flatMap((a) => a.costs.map((c) => ({ bankAccountId: a.id, balance: 0, installment: c.amount }))),
+    ],
   );
   const startedByDebt = await startingBalances(userId, cycle);
   const started = [...startedByDebt.values()].reduce((a, b) => a + b, 0);
@@ -145,6 +151,7 @@ export async function getHistory(userId: string, upTo: Cycle) {
     }),
     prisma.bankMonth.findMany({ where: { bankAccount: { userId }, cycle: { lte: upTo } } }),
   ]);
+  const allCosts = await prisma.cost.findMany({ where: { userId, fromCycle: { lte: upTo } } });
 
   const first = debts.flatMap((d) => d.entries.map((e) => e.cycle as Cycle)).sort()[0];
   const months: Cycle[] = [];
@@ -164,7 +171,12 @@ export async function getHistory(userId: string, upTo: Cycle) {
     }
     return { id: d.id, name: d.name, type: d.type, account: d.bankAccount.name, closed: d.closedAt !== null, cells };
   });
-  return { months, debts: rows, totals };
+  const costs: Record<string, number> = {};
+  for (const m of months) {
+    costs[m] = allCosts.filter((c) => c.fromCycle <= m && (c.toCycle === null || c.toCycle >= m)).reduce((sum, c) => sum + toCents(c.amount), 0);
+    totals[m].leftOver -= costs[m];
+  }
+  return { months, debts: rows, totals, costs };
 }
 
 /** Each debt's first recorded balance (up to this cycle), closed debts included: the baseline for progress. */
@@ -189,9 +201,9 @@ export async function renameBankAccount(userId: string, id: string, name: string
   assertFound((await prisma.bankAccount.updateMany({ where: { id, userId }, data: { name } })).count);
 }
 
-/** Only empty accounts can be deleted, so a misclick can't wipe debts. */
+/** Only empty accounts can be deleted, so a misclick can't wipe debts or costs. */
 export async function deleteBankAccount(userId: string, id: string) {
-  assertFound((await prisma.bankAccount.deleteMany({ where: { id, userId, debts: { none: {} } } })).count);
+  assertFound((await prisma.bankAccount.deleteMany({ where: { id, userId, debts: { none: {} }, costs: { none: {} } } })).count);
 }
 
 export async function setSalary(userId: string, bankAccountId: string, cycle: Cycle, cents: number) {
@@ -314,4 +326,38 @@ export function listForManage(userId: string) {
       },
     },
   });
+}
+
+// ---------- monthly costs ----------
+
+/** Costs that count in a month: started on or before it and not stopped before it. */
+const runningIn = (cycle: Cycle) => ({ fromCycle: { lte: cycle }, OR: [{ toCycle: null }, { toCycle: { gte: cycle } }] });
+
+export type CostInput = { bankAccountId: string; name: string; amount: number };
+
+export async function createCost(userId: string, input: CostInput, cycle: Cycle) {
+  await assertOwnsAccount(userId, input.bankAccountId);
+  return prisma.cost.create({
+    data: { userId, bankAccountId: input.bankAccountId, name: input.name, amount: toDecimalString(input.amount), fromCycle: cycle },
+  });
+}
+
+/** shortcut: a new amount applies to every month the cost ran, past ones too; track price changes per month if that matters. */
+export async function updateCost(userId: string, id: string, input: CostInput) {
+  await assertOwnsAccount(userId, input.bankAccountId);
+  const data = { bankAccountId: input.bankAccountId, name: input.name, amount: toDecimalString(input.amount) };
+  assertFound((await prisma.cost.updateMany({ where: { id, userId }, data })).count);
+}
+
+/** Stops a cost from `cycle` on; earlier months keep it. One stopped in its first month never counted, so it's removed. */
+export async function stopCost(userId: string, id: string, cycle: Cycle) {
+  const before = shiftCycle(cycle, -1);
+  const removed = await prisma.cost.deleteMany({ where: { id, userId, fromCycle: { gt: before } } });
+  if (removed.count) return;
+  assertFound((await prisma.cost.updateMany({ where: { id, userId }, data: { toCycle: before } })).count);
+}
+
+/** Debts page: the costs still running, newest last. */
+export function listCosts(userId: string) {
+  return prisma.cost.findMany({ where: { userId, toCycle: null }, orderBy: { createdAt: "asc" } });
 }

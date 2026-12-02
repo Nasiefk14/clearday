@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import {
   NotFoundError,
   createBankAccount,
+  createCost,
   createDebt,
   deleteBankAccount,
   deleteDebt,
@@ -11,6 +12,8 @@ import {
   renameBankAccount,
   setDebtClosed,
   setSalary,
+  stopCost,
+  updateCost,
   updateDebt,
   updateEntry,
 } from "@/lib/data";
@@ -89,6 +92,12 @@ describe("user isolation", () => {
     await expect(renameBankAccount(b.id, a.main, "hacked")).rejects.toThrow(NotFoundError);
     await expect(deleteBankAccount(b.id, a.savings)).rejects.toThrow(NotFoundError);
     await expect(deleteDebt(b.id, aDebt.id)).rejects.toThrow(NotFoundError);
+    const aCost = await createCost(a.id, { bankAccountId: a.main, name: "Netflix", amount: 19_900 }, "2026-11");
+    await expect(updateCost(b.id, aCost.id, { bankAccountId: b.main, name: "x", amount: 1 })).rejects.toThrow(NotFoundError);
+    await expect(updateCost(a.id, aCost.id, { bankAccountId: b.main, name: "moved", amount: 1 })).rejects.toThrow(NotFoundError);
+    await expect(stopCost(b.id, aCost.id, "2026-12")).rejects.toThrow(NotFoundError);
+    await expect(createCost(b.id, { bankAccountId: a.main, name: "sneaky", amount: 1 }, "2026-11")).rejects.toThrow(NotFoundError);
+    expect((await getCycleView(b.id, "2026-11")).accounts.flatMap((x) => x.costs)).toHaveLength(0);
     await expect(createDebt(b.id, debt(a.main, "sneaky", 1, 1), "2026-11")).rejects.toThrow(NotFoundError);
 
     const after = await getCycleView(a.id, "2026-11");
@@ -174,5 +183,46 @@ describe("deleting and first month", () => {
     await createDebt(a.id, debt(a.main, "Card", 3000, 1000), "2026-09");
     await createDebt(a.id, debt(a.savings, "Loan", 3000, 1000), "2026-10");
     expect((await getCycleView(a.id, "2026-11")).first).toBe("2026-09");
+  });
+});
+
+describe("monthly costs", () => {
+  it("count in going out and left over for the months they run, but not in what's owed", async () => {
+    const u = await makeUser("a@test.com");
+    await createDebt(u.id, debt(u.main, "Card", 300_000, 100_000), "2026-10");
+    await setSalary(u.id, u.main, "2026-10", 1_000_000);
+    const gym = await createCost(u.id, { bankAccountId: u.main, name: "Gym", amount: 50_000 }, "2026-10");
+    await createCost(u.id, { bankAccountId: u.savings, name: "Netflix", amount: 19_900 }, "2026-11");
+
+    const oct = await getCycleView(u.id, "2026-10");
+    expect(oct.totals.total).toMatchObject({ owed: 300_000, toPay: 150_000, leftOver: 850_000 });
+    expect(oct.accounts[0].costs).toEqual([{ id: gym.id, name: "Gym", amount: 50_000 }]);
+
+    const nov = await getCycleView(u.id, "2026-11");
+    expect(nov.totals.total.toPay).toBe(100_000 + 50_000 + 19_900);
+    expect(nov.accounts[1].costs.map((c) => c.name)).toEqual(["Netflix"]);
+
+    const h = await getHistory(u.id, "2026-11");
+    expect(h.totals["2026-10"].leftOver).toBe(1_000_000 - 100_000 - 50_000);
+    expect(h.totals["2026-11"].leftOver).toBe(1_000_000 - 100_000 - 50_000 - 19_900);
+    expect(h.costs).toEqual({ "2026-10": 50_000, "2026-11": 69_900 });
+  });
+
+  it("stopping keeps earlier months, and stopping in its first month removes it", async () => {
+    const u = await makeUser("a@test.com");
+    const gym = await createCost(u.id, { bankAccountId: u.main, name: "Gym", amount: 50_000 }, "2026-09");
+    await stopCost(u.id, gym.id, "2026-11");
+    expect((await getCycleView(u.id, "2026-10")).totals.total.toPay).toBe(50_000);
+    expect((await getCycleView(u.id, "2026-11")).totals.total.toPay).toBe(0);
+
+    const typo = await createCost(u.id, { bankAccountId: u.main, name: "Typo", amount: 1 }, "2026-11");
+    await stopCost(u.id, typo.id, "2026-11");
+    expect(await prisma.cost.count({ where: { id: typo.id } })).toBe(0);
+  });
+
+  it("won't delete an account that still has costs", async () => {
+    const u = await makeUser("a@test.com");
+    await createCost(u.id, { bankAccountId: u.savings, name: "Fee", amount: 1 }, "2026-11");
+    await expect(deleteBankAccount(u.id, u.savings)).rejects.toThrow(NotFoundError);
   });
 });

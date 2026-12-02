@@ -1,17 +1,20 @@
 import { SaveButton } from "@/components/save-button";
 import { requireUserId } from "@/auth";
-import { ensureCycle, getUser, listForManage } from "@/lib/data";
+import { ensureCycle, getUser, listCosts, listForManage } from "@/lib/data";
 import { cycleFor, cycleMonthLabel, type Cycle } from "@/lib/cycle";
 import { DeleteDebt } from "@/components/delete-debt";
 import { formatMoney, toCents } from "@/lib/money";
 import { DEBT_TYPES } from "@/lib/options";
 import {
   createBankAccountAction,
+  createCostAction,
   createDebtAction,
   deleteBankAccountAction,
   renameBankAccountAction,
   saveDebtAction,
   setDebtClosedAction,
+  stopCostAction,
+  updateCostAction,
   updateDebtAction,
 } from "../actions";
 
@@ -23,7 +26,7 @@ export default async function ManagePage() {
   const user = await getUser(userId);
   // Bring debts up to this month first, so the amounts below are this month's, the same as on Home.
   await ensureCycle(userId, cycleFor(new Date(), user.payday));
-  const accounts = await listForManage(userId);
+  const [accounts, costs] = await Promise.all([listForManage(userId), listCosts(userId)]);
 
   return (
     <div className="space-y-6">
@@ -52,6 +55,33 @@ export default async function ManagePage() {
         </Section>
       )}
 
+      {accounts.length > 0 && (
+        <Section id="costs" title="Monthly costs" hint="Subscriptions and bills that never get paid off, like streaming, insurance or bank fees. They count in Going out.">
+          {costs.map((c) => (
+            <details key={c.id} className="card p-4">
+              <summary className="flex cursor-pointer items-center justify-between gap-2 font-bold">
+                <span>{c.name}</span>
+                <span className="text-sm font-normal text-muted">{formatMoney(toCents(c.amount), user.currency)}/month</span>
+              </summary>
+              <form action={updateCostAction} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <input type="hidden" name="id" value={c.id} />
+                <CostFields accounts={accounts} cost={c} />
+                <SaveButton className="btn-ghost sm:col-span-2">Save</SaveButton>
+              </form>
+              <form action={stopCostAction} className="mt-3 flex items-center justify-between border-t border-line pt-3">
+                <input type="hidden" name="id" value={c.id} />
+                <span className="text-sm text-muted">Cancelled it? Earlier months keep it.</span>
+                <button className="shrink-0 text-sm font-bold whitespace-nowrap text-neg">Stop this cost</button>
+              </form>
+            </details>
+          ))}
+          <form action={createCostAction} className="card grid gap-3 p-4 sm:grid-cols-2">
+            <CostFields accounts={accounts} />
+            <SaveButton className="btn sm:col-span-2">Add monthly cost</SaveButton>
+          </form>
+        </Section>
+      )}
+
       <Section id="accounts" title="Bank accounts" hint="The accounts your payments go off from.">
         {accounts.map((a) => (
           <div key={a.id} className="card flex flex-wrap items-center gap-2 p-3">
@@ -60,7 +90,7 @@ export default async function ManagePage() {
               <input name="name" required maxLength={60} defaultValue={a.name} aria-label="Account name" className="field" />
               <SaveButton className="btn-ghost">Rename</SaveButton>
             </form>
-            {a.debts.length === 0 && (
+            {a.debts.length === 0 && !costs.some((c) => c.bankAccountId === a.id) && (
               <form action={deleteBankAccountAction}>
                 <input type="hidden" name="id" value={a.id} />
                 <button className="btn-ghost text-neg">Delete</button>
@@ -149,6 +179,30 @@ function DebtFields({ accounts, debt }: { accounts: Account[]; debt?: Debt }) {
         </Field>
         <Field label="Due day (optional)">
           <input name="dueDay" type="number" min={1} max={31} defaultValue={debt?.dueDay ?? ""} placeholder="1" className="field" />
+        </Field>
+      </div>
+    </>
+  );
+}
+
+function CostFields({ accounts, cost }: { accounts: Account[]; cost?: Awaited<ReturnType<typeof listCosts>>[number] }) {
+  return (
+    <>
+      <Field label="Name">
+        <input name="name" required maxLength={60} defaultValue={cost?.name} placeholder="e.g. Netflix" className="field" />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Each month">
+          <input name="amount" inputMode="decimal" required defaultValue={cost ? toCents(cost.amount) / 100 : undefined} placeholder="199" className="field" />
+        </Field>
+        <Field label="Paid from">
+          <select name="bankAccountId" defaultValue={cost?.bankAccountId ?? accounts[0]?.id} className="field">
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
         </Field>
       </div>
     </>
