@@ -1,0 +1,23 @@
+name: Reminders
+
+# Every hour, ask the app to send any reminders that are due. Free on a public repo.
+# Needs repo secrets CRON_SECRET (same value as in Vercel) and APP_URL (e.g. https://clearday-omega.vercel.app).
+on:
+  schedule:
+    - cron: "7 * * * *" # a few minutes past the hour; GitHub's busiest time is :00
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send due reminders
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$APP_URL" ]; then echo "CRON_SECRET or APP_URL not set, skipping"; exit 0; fi
+          curl --fail-with-body -sS -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/notify"

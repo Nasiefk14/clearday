@@ -31,6 +31,7 @@ model User {
   debts             Debt[]
   costs             Cost[]
   pushSubscriptions PushSubscription[]
+  notificationLogs  NotificationLog[]
 }
 
 model Account {
@@ -182,4 +183,16 @@ model PushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// One row per reminder sent, so the hourly job never sends the same one twice (key e.g. "midmonth:2026-11").
+model NotificationLog {
+  id     String   @id @default(cuid())
+  userId String
+  key    String
+  sentAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
 }
