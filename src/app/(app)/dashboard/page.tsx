@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireUserId } from "@/auth";
 import { getCycleView, getUser } from "@/lib/data";
 import { cycleMonthLabel, dueDateIn, pickCycle, shiftCycle, type Cycle } from "@/lib/cycle";
@@ -8,6 +9,7 @@ import { DEBT_EMOJI } from "@/lib/options";
 import { Sheet } from "@/components/sheet";
 import { SaveButton } from "@/components/save-button";
 import { InstallCard } from "@/components/install";
+import { DeleteDebt } from "@/components/delete-debt";
 import { saveDebtAction, setDebtClosedAction, setPaidAction, setSalariesAction } from "../actions";
 
 const DAY = 86_400_000;
@@ -16,11 +18,13 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
   const userId = await requireUserId();
   const user = await getUser(userId);
   const { cycle, current } = pickCycle((await searchParams).cycle, user.payday);
-  const { accounts, totals, started, startedByDebt } = await getCycleView(userId, cycle);
+  const { accounts, totals, started, startedByDebt, first } = await getCycleView(userId, cycle);
+  // Nothing exists before the first month, so don't let an old link or the ‹ arrow land there.
+  if (first && cycle < first) redirect(`/dashboard?cycle=${first}`);
   const playful = user.style === "PLAYFUL";
   const money = (c: number) => formatMoney(c, user.currency);
 
-  if (accounts.length === 0 || accounts.every((a) => a.debts.length === 0)) {
+  if (accounts.length === 0 || first === null) {
     const steps = [
       { done: accounts.length > 0, title: "Add your bank accounts", hint: "The accounts your payments go off from" },
       { done: false, title: "Add what you owe", hint: "Each debt, what's left on it and what you pay each month" },
@@ -73,7 +77,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
   return (
     <>
       <InstallCard />
-      <TopBar playful={playful} name={user.name} cycle={cycle} current={current} month={month} />
+      <TopBar playful={playful} name={user.name} cycle={cycle} current={current} first={first} month={month} />
 
       {playful ? (
         <section className="mt-5 rounded-[28px] bg-lime p-5 text-night">
@@ -229,6 +233,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
                 <input type="hidden" name="closed" value="1" />
                 <button className="text-sm font-semibold text-muted underline">Mark as fully paid off</button>
               </form>
+              <div className="mt-3 text-center">
+                <DeleteDebt id={p.id} name={p.name} />
+              </div>
             </Sheet>
             {playful && <Tick id={p.entry.id} paid={p.entry.paid} name={p.name} />}
           </li>
@@ -248,8 +255,23 @@ function debtFreeLabel(cycle: Cycle, months: (number | null)[]) {
   return cycleMonthLabel(shiftCycle(cycle, Math.max(...(months as number[])) - 1));
 }
 
-function TopBar({ playful, name, cycle, current, month }: { playful: boolean; name: string | null; cycle: Cycle; current: Cycle; month: string }) {
+function TopBar({
+  playful,
+  name,
+  cycle,
+  current,
+  first,
+  month,
+}: {
+  playful: boolean;
+  name: string | null;
+  cycle: Cycle;
+  current: Cycle;
+  first: Cycle | null;
+  month: string;
+}) {
   const next = shiftCycle(cycle, 1);
+  const prev = shiftCycle(cycle, -1);
   const href = (c: Cycle) => (c === current ? "/dashboard" : `/dashboard?cycle=${c}`);
   return (
     <header className="flex items-center justify-between">
@@ -260,9 +282,15 @@ function TopBar({ playful, name, cycle, current, month }: { playful: boolean; na
       )}
       <nav className="flex items-center gap-1">
         <div className={`flex items-center text-sm font-bold ${playful ? "rounded-full bg-card px-1 shadow-shade" : "text-muted uppercase"}`}>
-          <Link href={href(shiftCycle(cycle, -1))} aria-label="Previous month" className="px-2 py-1.5">
-            ‹
-          </Link>
+          {first && prev >= first ? (
+            <Link href={href(prev)} aria-label="Previous month" className="px-2 py-1.5">
+              ‹
+            </Link>
+          ) : (
+            <span aria-hidden className="px-2 py-1.5 opacity-30">
+              ‹
+            </span>
+          )}
           <span className={playful ? "text-ink" : ""}>{month}</span>
           {next <= current ? (
             <Link href={href(next)} aria-label="Next month" className="px-2 py-1.5">

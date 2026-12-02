@@ -81,6 +81,13 @@ export async function setDebtClosedAction(fd: FormData) {
   done();
 }
 
+export async function deleteDebtAction(fd: FormData) {
+  const userId = await requireUserId();
+  const input = z.object({ id }).parse(form(fd));
+  await data.deleteDebt(userId, input.id);
+  done();
+}
+
 export async function updateEntryAction(fd: FormData) {
   const userId = await requireUserId();
   const input = z.object({ id, balance: money, installment: money }).parse(form(fd));

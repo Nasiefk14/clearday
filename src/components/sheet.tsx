@@ -35,3 +35,12 @@ export function Sheet({
     </>
   );
 }
+
+/** Closes the sheet it sits in, e.g. a Cancel button. */
+export function CloseSheetButton({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <button type="button" className={className} onClick={(e) => e.currentTarget.closest("dialog")?.close()}>
+      {children}
+    </button>
+  );
+}
