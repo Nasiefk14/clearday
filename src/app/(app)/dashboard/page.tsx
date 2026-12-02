@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUserId } from "@/auth";
 import { getCycleView, getUser } from "@/lib/data";
-import { cycleMonthLabel, dueDateIn, pickCycle, shiftCycle, type Cycle } from "@/lib/cycle";
+import { cycleMonthLabel, cycleMonthName, cycleRange, dueDateIn, pickCycle, shiftCycle, type Cycle } from "@/lib/cycle";
 import { progress } from "@/lib/budget";
 import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { DEBT_EMOJI } from "@/lib/options";
@@ -74,11 +74,34 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
   const paidCount = payments.filter((p) => p.entry.paid).length;
   const costs = accounts.flatMap((a) => a.costs.map((c) => ({ ...c, account: a.name })));
   const month = cycleMonthLabel(cycle).split(" ")[0];
+  const planning = cycle > current;
+  const next = shiftCycle(cycle, 1);
+  const allPaid = cycle === current && payments.length > 0 && paidCount === payments.length;
 
   return (
     <>
       <InstallCard />
       <TopBar playful={playful} name={user.name} cycle={cycle} current={current} first={first} month={month} />
+
+      {allPaid && (
+        <Link href={`/dashboard?cycle=${next}`} className="mt-5 flex items-center justify-between rounded-2xl bg-lime px-4 py-3.5 text-night">
+          <span>
+            <span className="block font-bold">{cycleMonthName(cycle)} is all paid ✓</span>
+            <span className="block text-xs font-semibold text-lime-ink">Get {cycleMonthName(next)} ready before payday</span>
+          </span>
+          <span className="shrink-0 pl-3 font-bold whitespace-nowrap">Plan {cycleMonthName(next)} ›</span>
+        </Link>
+      )}
+      {planning && (
+        <div className="card mt-5 border-2 border-dashed border-line p-3.5">
+          <p className="font-semibold">Planning ahead</p>
+          <p className="text-sm text-muted">
+            This is {cycleMonthName(cycle)}&apos;s money, paid on{" "}
+            {cycleRange(cycle, user.payday).start.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}. Change
+            anything you like; reminders start on payday.
+          </p>
+        </div>
+      )}
 
       {playful ? (
         <section className="mt-5 rounded-[28px] bg-lime p-5 text-night">
@@ -146,7 +169,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
 
       <h2 className={`mt-6 mb-2 flex justify-between px-0.5 ${playful ? "font-black" : "text-sm text-muted"}`}>
         <span>
-          {playful ? "This month's payments" : "This month"}
+          {planning ? cycleMonthName(cycle) : playful ? "This month's payments" : "This month"}
           <span className="block text-xs font-normal text-muted">Tap a debt to edit · tick when paid</span>
         </span>
         <span className="text-sm font-semibold text-muted">
@@ -296,11 +319,7 @@ function TopBar({
   const href = (c: Cycle) => (c === current ? "/dashboard" : `/dashboard?cycle=${c}`);
   return (
     <header className="flex items-center justify-between">
-      {playful ? (
-        <span className="text-[22px] font-black">Hey {name?.split(" ")[0] ?? "there"} 👋</span>
-      ) : (
-        <span className="text-lg font-bold">clearday</span>
-      )}
+      <span className={`text-[22px] ${playful ? "font-black" : "font-bold"}`}>Hey {name?.split(" ")[0] ?? "there"} 👋</span>
       <nav className="flex items-center gap-1">
         <div className={`flex items-center text-sm font-bold ${playful ? "rounded-full bg-card px-1 shadow-shade" : "text-muted uppercase"}`}>
           {first && prev >= first ? (
@@ -313,7 +332,7 @@ function TopBar({
             </span>
           )}
           <span className={playful ? "text-ink" : ""}>{month}</span>
-          {next <= current ? (
+          {next <= shiftCycle(current, 1) ? (
             <Link href={href(next)} aria-label="Next month" className="px-2 py-1.5">
               ›
             </Link>
