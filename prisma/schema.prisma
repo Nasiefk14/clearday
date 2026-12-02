@@ -26,6 +26,7 @@ model User {
   sessions     Session[]
   bankAccounts BankAccount[]
   debts        Debt[]
+  costs        Cost[]
 }
 
 model Account {
@@ -88,6 +89,7 @@ model BankAccount {
   user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   debts  Debt[]
   months BankMonth[]
+  costs  Cost[]
 
   @@index([userId])
 }
@@ -145,4 +147,21 @@ model BankMonth {
   bankAccount BankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
 
   @@unique([bankAccountId, cycle])
+}
+
+/// A monthly cost that never gets paid off (subscriptions, bank fees, insurance). Counts in "Going out" from fromCycle to toCycle.
+model Cost {
+  id            String   @id @default(cuid())
+  userId        String
+  bankAccountId String
+  name          String
+  amount        Decimal  @db.Decimal(12, 2)
+  fromCycle     String // first month it applies to, "2026-11"
+  toCycle       String? // last month it applied to; null while it's still running
+  createdAt     DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bankAccount BankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

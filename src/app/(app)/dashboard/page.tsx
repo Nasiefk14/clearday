@@ -72,6 +72,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
     }),
   );
   const paidCount = payments.filter((p) => p.entry.paid).length;
+  const costs = accounts.flatMap((a) => a.costs.map((c) => ({ ...c, account: a.name })));
   const month = cycleMonthLabel(cycle).split(" ")[0];
 
   return (
@@ -245,6 +246,26 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
       <Link href="/manage#add-debt" className="mt-2 block rounded-2xl border-2 border-dashed border-line py-3 text-center text-sm font-semibold text-muted">
         + Add a debt
       </Link>
+
+      {costs.length > 0 && (
+        <>
+          <h2 className={`mt-6 mb-2 flex justify-between px-0.5 ${playful ? "font-black" : "text-sm text-muted"}`}>
+            <span>Monthly costs</span>
+            <span className="text-sm font-semibold text-muted">{money(costs.reduce((sum, c) => sum + c.amount, 0))}</span>
+          </h2>
+          <Link href="/manage#costs" className={`card block divide-y divide-line px-3.5 ${playful ? "rounded-[18px]" : ""}`}>
+            {costs.map((c) => (
+              <span key={c.id} className="flex items-center justify-between py-2.5">
+                <span>
+                  <span className="block font-semibold">{c.name}</span>
+                  <span className="block text-xs text-muted">{c.account}</span>
+                </span>
+                <span className="font-semibold">{money(c.amount)}</span>
+              </span>
+            ))}
+          </Link>
+        </>
+      )}
     </>
   );
 }
