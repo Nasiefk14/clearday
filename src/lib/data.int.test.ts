@@ -4,6 +4,8 @@ import {
   NotFoundError,
   createBankAccount,
   createCost,
+  deleteUser,
+  exportData,
   createDebt,
   deleteBankAccount,
   deleteDebt,
@@ -224,5 +226,40 @@ describe("monthly costs", () => {
     const u = await makeUser("a@test.com");
     await createCost(u.id, { bankAccountId: u.savings, name: "Fee", amount: 1 }, "2026-11");
     await expect(deleteBankAccount(u.id, u.savings)).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe("your data", () => {
+  it("export has everything of yours and nothing of anyone else's", async () => {
+    const a = await makeUser("a@test.com");
+    const b = await makeUser("b@test.com");
+    await createDebt(a.id, debt(a.main, "Card", 300_000, 100_000), "2026-11");
+    await setSalary(a.id, a.main, "2026-11", 1_000_000);
+    await createCost(a.id, { bankAccountId: a.main, name: "Netflix", amount: 19_900 }, "2026-11");
+    await createDebt(b.id, debt(b.main, "B's loan", 1, 1), "2026-11");
+
+    const out = await exportData(a.id);
+    expect(out.user.email).toBe("a@test.com");
+    expect(out.bankAccounts.map((x) => x.name)).toEqual(["Main", "Savings"]);
+    expect(out.bankAccounts[0].months).toEqual([{ cycle: "2026-11", salary: "10000" }]);
+    expect(out.debts).toHaveLength(1);
+    expect(out.debts[0]).toMatchObject({ name: "Card", bankAccount: "Main", entries: [{ cycle: "2026-11", balance: "3000", installment: "1000" }] });
+    expect(out.costs).toMatchObject([{ name: "Netflix", amount: "199", bankAccount: "Main" }]);
+    expect(JSON.stringify(out)).not.toContain("B's loan");
+  });
+
+  it("deleting your account removes all of it and leaves others alone", async () => {
+    const a = await makeUser("a@test.com");
+    const b = await makeUser("b@test.com");
+    await createDebt(a.id, debt(a.main, "Card", 1, 1), "2026-11");
+    await createCost(a.id, { bankAccountId: a.main, name: "Netflix", amount: 1 }, "2026-11");
+    await createDebt(b.id, debt(b.main, "Loan", 1, 1), "2026-11");
+
+    await deleteUser(a.id);
+    expect(await prisma.user.count({ where: { id: a.id } })).toBe(0);
+    expect(await prisma.bankAccount.count({ where: { userId: a.id } })).toBe(0);
+    expect(await prisma.debt.count({ where: { userId: a.id } })).toBe(0);
+    expect(await prisma.cost.count({ where: { userId: a.id } })).toBe(0);
+    expect(await prisma.debt.count({ where: { userId: b.id } })).toBe(1);
   });
 });
