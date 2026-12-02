@@ -2,7 +2,7 @@
 // (from requireUser(), never from the client) and scopes every query by it.
 import { prisma } from "@/lib/prisma";
 import type { Appearance, DebtType, Style } from "@/generated/prisma/client";
-import { monthsToPayoff, rollForward, tally } from "@/lib/budget";
+import { monthsToPayoff, rollForward, tally, type Entry } from "@/lib/budget";
 import { toCents, toDecimalString } from "@/lib/money";
 import { shiftCycle, type Cycle } from "@/lib/cycle";
 
@@ -277,6 +277,29 @@ export async function updateEntry(
     },
   });
   assertFound(result.count);
+  await recalcAfter(entryId);
+}
+
+/**
+ * After a month changes, redo the carried-over months that follow it, in order, so they match again.
+ * Stops at the first month the user typed in (their numbers win), and keeps each month's own tick.
+ */
+async function recalcAfter(entryId: string) {
+  const changed = await prisma.monthEntry.findUniqueOrThrow({ where: { id: entryId } });
+  const later = await prisma.monthEntry.findMany({
+    where: { debtId: changed.debtId, cycle: { gt: changed.cycle } },
+    orderBy: { cycle: "asc" },
+  });
+  let prev: Entry = { debtId: changed.debtId, balance: toCents(changed.balance), installment: toCents(changed.installment), paid: changed.paid };
+  for (const e of later) {
+    if (!e.auto) break;
+    const [next] = rollForward([prev], new Set([e.debtId]));
+    await prisma.monthEntry.update({
+      where: { id: e.id },
+      data: { balance: toDecimalString(next.balance), installment: toDecimalString(next.installment) },
+    });
+    prev = { ...next, paid: e.paid };
+  }
 }
 
 /** Manage page: all accounts and debts, including closed ones, with each debt's latest numbers. */
