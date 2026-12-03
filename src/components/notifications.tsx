@@ -26,11 +26,13 @@ function keyBytes(base64url: string) {
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
 
-/** Turns push notifications on or off for this phone, and sends a test. */
+/** Turns push notifications on or off for this phone, and offers a test right after turning them on. */
 export function PushSwitch({ vapidKey }: { vapidKey: string | null }) {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  // "Send a test" is only offered right after turning notifications on, not on every visit.
+  const [justOn, setJustOn] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -58,6 +60,7 @@ export function PushSwitch({ vapidKey }: { vapidKey: string | null }) {
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(vapidKey!) });
     await savePushSubscriptionAction(sub.toJSON(), Intl.DateTimeFormat().resolvedOptions().timeZone);
     setState("on");
+    setJustOn(true);
   });
 
   const turnOff = run(async () => {
@@ -67,6 +70,7 @@ export function PushSwitch({ vapidKey }: { vapidKey: string | null }) {
       await sub.unsubscribe();
     }
     setState("off");
+    setJustOn(false);
   });
 
   const test = run(async () => {
@@ -101,7 +105,7 @@ export function PushSwitch({ vapidKey }: { vapidKey: string | null }) {
               </button>
             )}
           </div>
-          {state === "on" && (
+          {state === "on" && justOn && (
             <button type="button" disabled={busy} onClick={test} className="mt-3 text-sm font-semibold text-muted underline">
               Send a test
             </button>
