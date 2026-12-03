@@ -323,21 +323,21 @@ function TopBar({
       <nav className="flex items-center gap-1">
         <div className={`flex items-center text-sm font-bold ${playful ? "rounded-full bg-card px-1 shadow-shade" : "text-muted uppercase"}`}>
           {first && prev >= first ? (
-            <Link href={href(prev)} aria-label="Previous month" className="px-2 py-1.5">
+            <Link href={href(prev)} aria-label="Previous month" className="grid size-11 place-items-center text-lg">
               ‹
             </Link>
           ) : (
-            <span aria-hidden className="px-2 py-1.5 opacity-30">
+            <span aria-hidden className="grid size-11 place-items-center text-lg opacity-30">
               ‹
             </span>
           )}
           <span className={playful ? "text-ink" : ""}>{month}</span>
           {next <= shiftCycle(current, 1) ? (
-            <Link href={href(next)} aria-label="Next month" className="px-2 py-1.5">
+            <Link href={href(next)} aria-label="Next month" className="grid size-11 place-items-center text-lg">
               ›
             </Link>
           ) : (
-            <span aria-hidden className="px-2 py-1.5 opacity-30">
+            <span aria-hidden className="grid size-11 place-items-center text-lg opacity-30">
               ›
             </span>
           )}
