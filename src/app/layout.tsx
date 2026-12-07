@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Nunito, Space_Grotesk } from "next/font/google";
+import { splashStartupImages } from "@/lib/splash";
 import "./globals.css";
 
 const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"] });
@@ -8,8 +9,8 @@ const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"], weight: [
 export const metadata: Metadata = {
   title: "Clearday",
   description: "Know exactly when you'll be debt-free. Free, private and simple.",
-  // iPhone: open full screen from the home screen, with a dark status bar.
-  appleWebApp: { capable: true, title: "Clearday", statusBarStyle: "black" },
+  // iPhone: open full screen from the home screen, with a dark status bar and a splash screen while it starts.
+  appleWebApp: { capable: true, title: "Clearday", statusBarStyle: "black", startupImage: splashStartupImages() },
 };
 
 export const viewport: Viewport = {
