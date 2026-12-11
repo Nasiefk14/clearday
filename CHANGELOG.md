@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.1.0](https://github.com/Nasiefk14/clearday/compare/v1.0.0...v1.1.0) (2026-12-11)
+
+
+### Features
+
+* iPhone splash screen while the app starts ([#34](https://github.com/Nasiefk14/clearday/issues/34)) ([3056f75](https://github.com/Nasiefk14/clearday/commit/3056f755640584f82adc2f0dd51c80adf33a81e6))
+* show a loading placeholder while moving between tabs ([#35](https://github.com/Nasiefk14/clearday/issues/35)) ([695665d](https://github.com/Nasiefk14/clearday/commit/695665d5fae21f3b69b787d1ad629007fc7a38a2))
+
+
+### Bug Fixes
+
+* 44px tap areas for the month arrows ([#31](https://github.com/Nasiefk14/clearday/issues/31)) ([0684e23](https://github.com/Nasiefk14/clearday/commit/0684e2322685b61459048951e3bc72daf38c5452))
+* only offer "Send a test" right after turning notifications on ([#33](https://github.com/Nasiefk14/clearday/issues/33)) ([dd7c191](https://github.com/Nasiefk14/clearday/commit/dd7c191a6eb7d83a0534e986827d33c27089e322))
+* show the iPhone splash screen (add apple-mobile-web-app-capable) ([#39](https://github.com/Nasiefk14/clearday/issues/39)) ([35367ee](https://github.com/Nasiefk14/clearday/commit/35367eebb6b331de4971cb3cf916ee7c0288adeb))
+
 ## 1.0.0 (2026-12-02)
 
 
