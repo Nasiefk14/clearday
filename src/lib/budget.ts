@@ -58,3 +58,33 @@ export function progress(owed: number, started: number): number {
   if (started <= 0) return 0;
   return Math.min(1, Math.max(0, 1 - owed / started));
 }
+
+/**
+ * Month-by-month payoff with `extra` cents a month on top of the installments. The extra goes to the
+ * highest-interest debt first and moves to the next once it's cleared; installments stay as they are.
+ * months[i] = months to clear debts[i] (null = not within 100 years); interest = total interest paid.
+ */
+export function payoffWithExtra(debts: { balance: number; installment: number; rate: number }[], extra: number) {
+  const balances = debts.map((d) => d.balance);
+  const months: (number | null)[] = balances.map((b) => (b > 0 ? null : 0));
+  const order = debts.map((_, i) => i).sort((a, b) => debts[b].rate - debts[a].rate);
+  let interest = 0;
+  for (let m = 1; m <= 1200 && months.includes(null); m++) {
+    let pool = extra;
+    for (const i of order) {
+      if (months[i] !== null) continue;
+      const charge = (balances[i] * debts[i].rate) / 1200;
+      interest += charge;
+      const owed = balances[i] + charge;
+      balances[i] = owed - Math.min(debts[i].installment, owed);
+    }
+    for (const i of order) {
+      if (months[i] !== null) continue;
+      const take = Math.min(pool, balances[i]);
+      balances[i] -= take;
+      pool -= take;
+      if (balances[i] <= 0) months[i] = m;
+    }
+  }
+  return { months, interest };
+}

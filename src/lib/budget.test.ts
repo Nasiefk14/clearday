@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthsToPayoff, progress, rollForward, tally } from "./budget";
+import { monthsToPayoff, payoffWithExtra, progress, rollForward, tally } from "./budget";
 
 describe("rollForward", () => {
   const prev = [
@@ -90,5 +90,42 @@ describe("rollForward when a debt is cleared", () => {
   it("drops the installment to 0 once the balance reaches 0", () => {
     const [next] = rollForward([{ debtId: "glasses", balance: 60_000, installment: 60_000, paid: true }], new Set(["glasses"]));
     expect(next).toEqual({ debtId: "glasses", balance: 0, installment: 0, paid: false });
+  });
+});
+
+describe("payoffWithExtra", () => {
+  const card = { balance: 1_420_000, installment: 150_000, rate: 21 };
+  const car = { balance: 9_600_000, installment: 430_000, rate: 11.5 };
+
+  it("with no extra, matches monthsToPayoff for each debt", () => {
+    const { months } = payoffWithExtra([card, car], 0);
+    expect(months).toEqual([
+      monthsToPayoff(card.balance, card.installment, card.rate),
+      monthsToPayoff(car.balance, car.installment, car.rate),
+    ]);
+  });
+  it("puts the extra on the highest-interest debt first", () => {
+    const { months } = payoffWithExtra([car, card], 100_000);
+    expect(months[1]).toBe(monthsToPayoff(card.balance, card.installment + 100_000, card.rate));
+  });
+  it("moves the extra to the next debt once one is paid off", () => {
+    const { months } = payoffWithExtra([card, car], 100_000);
+    expect(months[1]!).toBeLessThan(monthsToPayoff(car.balance, car.installment, car.rate)!);
+  });
+  it("spills extra left over in a month onto the next debt", () => {
+    const small = { balance: 5_000, installment: 1_000, rate: 20 };
+    const big = { balance: 100_000, installment: 10_000, rate: 0 };
+    expect(payoffWithExtra([big, small], 50_000).months).toEqual([2, 1]);
+  });
+  it("can clear a debt whose installment doesn't cover the interest", () => {
+    const stuck = { balance: 1_000_000, installment: 10_000, rate: 24 };
+    expect(payoffWithExtra([stuck], 0).months).toEqual([null]);
+    expect(payoffWithExtra([stuck], 50_000).months[0]).toBeGreaterThan(0);
+  });
+  it("costs less interest with extra", () => {
+    expect(payoffWithExtra([card, car], 100_000).interest).toBeLessThan(payoffWithExtra([card, car], 0).interest);
+  });
+  it("counts a paid-off debt as 0 months", () => {
+    expect(payoffWithExtra([{ balance: 0, installment: 0, rate: 0 }], 50_000).months).toEqual([0]);
   });
 });

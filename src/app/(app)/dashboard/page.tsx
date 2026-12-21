@@ -10,6 +10,7 @@ import { Sheet } from "@/components/sheet";
 import { SaveButton } from "@/components/save-button";
 import { InstallCard } from "@/components/install";
 import { DeleteDebt } from "@/components/delete-debt";
+import { WhatIf } from "@/components/what-if";
 import { saveDebtAction, setDebtClosedAction, setPaidAction, setSalariesAction } from "../actions";
 
 const DAY = 86_400_000;
@@ -166,6 +167,13 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
           </form>
         </Sheet>
       </div>
+      {owing.length > 0 && (
+        <WhatIf
+          cycle={cycle}
+          currency={user.currency}
+          debts={owing.map((d) => ({ id: d.id, name: d.name, balance: d.entry.balance, installment: d.entry.installment, rate: d.interestRate ?? 0 }))}
+        />
+      )}
 
       <h2 className={`mt-6 mb-2 flex justify-between px-0.5 ${playful ? "font-black" : "text-sm text-muted"}`}>
         <span>
