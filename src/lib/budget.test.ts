@@ -129,3 +129,29 @@ describe("payoffWithExtra", () => {
     expect(payoffWithExtra([{ balance: 0, installment: 0, rate: 0 }], 50_000).months).toEqual([0]);
   });
 });
+
+describe("payoffWithExtra with rollOver and first", () => {
+  const a = { balance: 100_000, installment: 50_000, rate: 0 };
+  const b = { balance: 300_000, installment: 50_000, rate: 0 };
+
+  it("moves a cleared debt's installment on to the next debt", () => {
+    expect(payoffWithExtra([a, b], 0).months).toEqual([2, 6]);
+    expect(payoffWithExtra([a, b], 0, { rollOver: true }).months).toEqual([2, 4]);
+  });
+  it("moves on the unused part of an installment in the month a debt clears", () => {
+    const small = { balance: 70_000, installment: 50_000, rate: 0 };
+    const next = { balance: 230_000, installment: 50_000, rate: 0 };
+    expect(payoffWithExtra([small, next], 0, { rollOver: true }).months).toEqual([2, 3]);
+  });
+  it("puts the extra on the smallest balance first when asked", () => {
+    const big = { balance: 1_000_000, installment: 50_000, rate: 20 };
+    const small = { balance: 200_000, installment: 20_000, rate: 0 };
+    const { months } = payoffWithExtra([big, small], 30_000, { first: "smallest" });
+    expect(months[1]).toBe(monthsToPayoff(small.balance, small.installment + 30_000, 0));
+  });
+  it("still defaults to highest interest first", () => {
+    const big = { balance: 1_000_000, installment: 50_000, rate: 20 };
+    const small = { balance: 200_000, installment: 20_000, rate: 0 };
+    expect(payoffWithExtra([big, small], 30_000).months[0]).toBe(monthsToPayoff(big.balance, big.installment + 30_000, 20));
+  });
+});
