@@ -61,22 +61,34 @@ export function progress(owed: number, started: number): number {
 
 /**
  * Month-by-month payoff with `extra` cents a month on top of the installments. The extra goes to the
- * highest-interest debt first and moves to the next once it's cleared; installments stay as they are.
+ * highest-interest debt first (or the smallest balance, with first: "smallest") and moves to the next once
+ * it's cleared. With rollOver, a cleared debt's installment moves on too, so the monthly total stays the same.
  * months[i] = months to clear debts[i] (null = not within 100 years); interest = total interest paid.
  */
-export function payoffWithExtra(debts: { balance: number; installment: number; rate: number }[], extra: number) {
+export function payoffWithExtra(
+  debts: { balance: number; installment: number; rate: number }[],
+  extra: number,
+  { first = "interest", rollOver = false }: { first?: "interest" | "smallest"; rollOver?: boolean } = {},
+) {
   const balances = debts.map((d) => d.balance);
   const months: (number | null)[] = balances.map((b) => (b > 0 ? null : 0));
-  const order = debts.map((_, i) => i).sort((a, b) => debts[b].rate - debts[a].rate);
+  const order = debts
+    .map((_, i) => i)
+    .sort((a, b) => (first === "smallest" ? debts[a].balance - debts[b].balance : debts[b].rate - debts[a].rate));
   let interest = 0;
   for (let m = 1; m <= 1200 && months.includes(null); m++) {
     let pool = extra;
     for (const i of order) {
-      if (months[i] !== null) continue;
+      if (months[i] !== null) {
+        if (rollOver) pool += debts[i].installment;
+        continue;
+      }
       const charge = (balances[i] * debts[i].rate) / 1200;
       interest += charge;
       const owed = balances[i] + charge;
-      balances[i] = owed - Math.min(debts[i].installment, owed);
+      const paid = Math.min(debts[i].installment, owed);
+      balances[i] = owed - paid;
+      if (rollOver) pool += debts[i].installment - paid;
     }
     for (const i of order) {
       if (months[i] !== null) continue;
