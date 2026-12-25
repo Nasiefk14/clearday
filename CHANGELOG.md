@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0](https://github.com/Nasiefk14/clearday/compare/v1.1.0...v1.2.0) (2026-12-25)
+
+
+### Features
+
+* "What if I paid more?" calculator on Home ([#42](https://github.com/Nasiefk14/clearday/issues/42)) ([c1173fe](https://github.com/Nasiefk14/clearday/commit/c1173fe305da4ca07d9f8be6de033cf7abc697a7))
+* choose which debt goes first in the what-if calculator ([#45](https://github.com/Nasiefk14/clearday/issues/45)) ([c1173fe](https://github.com/Nasiefk14/clearday/commit/c1173fe305da4ca07d9f8be6de033cf7abc697a7))
+
+
+### Bug Fixes
+
+* **deps:** patch mysql2 and minimatch security advisories ([#43](https://github.com/Nasiefk14/clearday/issues/43)) ([c1173fe](https://github.com/Nasiefk14/clearday/commit/c1173fe305da4ca07d9f8be6de033cf7abc697a7))
+
 ## [1.1.0](https://github.com/Nasiefk14/clearday/compare/v1.0.0...v1.1.0) (2026-12-11)
 
 
