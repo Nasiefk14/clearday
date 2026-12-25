@@ -51,11 +51,12 @@ npm run test:unit    # just the pure logic, no database
 
 - [x] Accounts, debts, salary, monthly carry-over, totals
 - [x] Google sign-in, open to anyone or limited to an invite list
-- [ ] Payoff calculator: estimate from your real balance history, "what if I pay extra?"
-- [ ] Public landing page with a live demo (no sign-up)
-- [ ] Suggestions board and "What's new" page
-- [ ] Export and delete my data, installable phone app
-- [ ] Snowball vs avalanche comparison, milestone celebrations
+- [x] History, monthly costs, plan next month
+- [x] Export and delete my data, privacy policy
+- [x] Installable phone app with splash screen, notifications and reminders
+- [ ] Payoff tools: "what if I pay extra?", snowball vs avalanche
+- [ ] Milestone celebrations and a "What's new" page
+- [ ] Live demo on the landing page (no sign-up), browser tests, suggestions board
 
 ## License
 
