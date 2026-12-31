@@ -22,6 +22,7 @@ model User {
   timeZone      String     @default("Africa/Johannesburg") // IANA name, taken from the browser when notifications are turned on
   notifyHour    Int        @default(8) // local hour (0–23) reminders are sent at
   notifyOff     String[]   @default([]) // reminder types the user switched off; everything else is on
+  seenVersion   String? // newest What's new entry they've seen; null = account from before What's new
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 

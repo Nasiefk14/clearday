@@ -15,6 +15,7 @@ import { REMINDERS } from "@/lib/reminders";
 import { vapidPublicKey } from "@/lib/push";
 import { CloseSheetButton, Sheet } from "@/components/sheet";
 import { InstallRow } from "@/components/install";
+import { LATEST } from "@/lib/whats-new";
 
 export default async function SettingsPage() {
   const user = await getUser(await requireUserId());
@@ -185,6 +186,12 @@ export default async function SettingsPage() {
             Privacy policy <span className="text-muted">›</span>
           </Link>
         </div>
+      </Group>
+
+      <Group title="About">
+        <Link href="/whats-new" className="card flex justify-between p-4 font-semibold">
+          What&apos;s new <span className="text-muted">{LATEST} ›</span>
+        </Link>
       </Group>
 
       <Group title="Account">

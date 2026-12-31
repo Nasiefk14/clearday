@@ -22,7 +22,10 @@ import {
   updateCost,
   updateDebt,
   updateEntry,
+  getUser,
+  markNewsSeen,
 } from "@/lib/data";
+import { LATEST } from "@/lib/whats-new";
 
 const debt = (bankAccountId: string, name: string, balance: number, installment: number) => ({
   bankAccountId,
@@ -298,5 +301,16 @@ describe("notifications", () => {
     const a = await makeUser("a@test.com");
     await updateNotifySettings(a.id, { notifyHour: 18, notifyOff: ["overdue"] });
     expect(await prisma.user.findUniqueOrThrow({ where: { id: a.id } })).toMatchObject({ notifyHour: 18, notifyOff: ["overdue"] });
+  });
+});
+
+describe("what's new", () => {
+  it("remembers the latest version once it's been seen, per user", async () => {
+    const a = await makeUser("a@test.com");
+    const b = await makeUser("b@test.com");
+    expect((await getUser(a.id)).seenVersion).toBeNull();
+    await markNewsSeen(a.id);
+    expect((await getUser(a.id)).seenVersion).toBe(LATEST);
+    expect((await getUser(b.id)).seenVersion).toBeNull();
   });
 });

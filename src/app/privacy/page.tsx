@@ -14,7 +14,7 @@ export default function Privacy() {
           <Logo mark="text-lime" className="font-semibold tracking-normal" />
         </Link>
         <h1 className="mt-10 text-4xl font-bold tracking-tight text-white">Privacy policy</h1>
-        <p className="mt-2 text-sm text-[#8b90a0]">Last updated 3 December 2026</p>
+        <p className="mt-2 text-sm text-[#8b90a0]">Last updated 30 December 2026</p>
         <p className="mt-6">
           Clearday is a free, open-source debt tracker run by <B>Nasief Khan</B>, an individual in South Africa. This page
           says what we keep about you, why, and how to get rid of it. Short version:{" "}
@@ -28,7 +28,7 @@ export default function Privacy() {
             <B>What you type in:</B> bank account names (never account numbers), debts, balances, monthly payments,
             interest rates, due days, salaries, monthly costs and what you&apos;ve ticked as paid.
           </li>
-          <li><B>Your settings:</B> currency, payday, theme, time zone and which reminders you want.</li>
+          <li><B>Your settings:</B> currency, payday, theme, time zone, which reminders you want and the last &ldquo;What&apos;s new&rdquo; you&apos;ve seen.</li>
           <li>
             <B>If you turn on notifications:</B> an address for your phone that lets us send them, and a note of which
             reminders were already sent so you don&apos;t get one twice.
