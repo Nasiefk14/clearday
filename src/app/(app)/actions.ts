@@ -218,6 +218,11 @@ export async function updateNotifyAction(fd: FormData) {
   done();
 }
 
+export async function markNewsSeenAction() {
+  await data.markNewsSeen(await requireUserId());
+  revalidatePath("/dashboard");
+}
+
 export async function signOutAction() {
   await signOut({ redirectTo: "/" });
 }

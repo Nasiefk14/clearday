@@ -5,6 +5,7 @@ import type { Appearance, DebtType, Style } from "@/generated/prisma/client";
 import { monthsToPayoff, rollForward, tally, type Entry } from "@/lib/budget";
 import { toCents, toDecimalString } from "@/lib/money";
 import { shiftCycle, type Cycle } from "@/lib/cycle";
+import { LATEST } from "@/lib/whats-new";
 
 export class NotFoundError extends Error {
   constructor() {
@@ -19,8 +20,13 @@ const assertFound = (count: number) => {
 export function getUser(userId: string) {
   return prisma.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { id: true, name: true, email: true, image: true, currency: true, payday: true, style: true, appearance: true, notifyHour: true, notifyOff: true },
+    select: { id: true, name: true, email: true, image: true, currency: true, payday: true, style: true, appearance: true, notifyHour: true, notifyOff: true, seenVersion: true },
   });
+}
+
+/** Marks the newest What's new entry as seen, so the card on Home goes away. */
+export async function markNewsSeen(userId: string) {
+  await prisma.user.update({ where: { id: userId }, data: { seenVersion: LATEST } });
 }
 
 export async function updateSettings(
@@ -378,6 +384,7 @@ export async function exportData(userId: string) {
       timeZone: true,
       notifyHour: true,
       notifyOff: true,
+      seenVersion: true,
       createdAt: true,
       bankAccounts: { orderBy: { createdAt: "asc" }, select: { name: true, months: { orderBy: { cycle: "asc" }, select: { cycle: true, salary: true } } } },
       debts: {

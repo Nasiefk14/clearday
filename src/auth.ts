@@ -4,6 +4,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { isAllowed } from "@/lib/access";
+import { LATEST } from "@/lib/whats-new";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -16,6 +17,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn({ profile }) {
       if (!profile?.email_verified) return false;
       return isAllowed(profile.email) ? true : "/waitlist";
+    },
+  },
+  events: {
+    // New accounts start up to date: What's new is for changes since you joined.
+    async createUser({ user }) {
+      if (user.id) await prisma.user.update({ where: { id: user.id }, data: { seenVersion: LATEST } });
     },
   },
 });

@@ -11,7 +11,8 @@ import { SaveButton } from "@/components/save-button";
 import { InstallCard } from "@/components/install";
 import { DeleteDebt } from "@/components/delete-debt";
 import { WhatIf } from "@/components/what-if";
-import { saveDebtAction, setDebtClosedAction, setPaidAction, setSalariesAction } from "../actions";
+import { RELEASES, hasNews } from "@/lib/whats-new";
+import { markNewsSeenAction, saveDebtAction, setDebtClosedAction, setPaidAction, setSalariesAction } from "../actions";
 
 const DAY = 86_400_000;
 
@@ -83,6 +84,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
     <>
       <InstallCard />
       <TopBar playful={playful} name={user.name} cycle={cycle} current={current} first={first} month={month} />
+      {hasNews(user.seenVersion) && <NewsCard />}
 
       {allPaid && (
         <Link href={`/dashboard?cycle=${next}`} className="mt-5 flex items-center justify-between rounded-2xl bg-lime px-4 py-3.5 text-night">
@@ -298,6 +300,25 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
         </>
       )}
     </>
+  );
+}
+
+/** Shown once after an update: opening What's new or tapping × hides it until the next release. */
+function NewsCard() {
+  return (
+    <div className="card mt-5 flex items-start gap-3 p-3.5">
+      <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-lime" />
+      <Link href="/whats-new" className="min-w-0 flex-1">
+        <span className="block text-xs font-semibold text-muted">New in Clearday</span>
+        <span className="mt-0.5 block font-semibold">{RELEASES[0].headline}</span>
+        <span className="mt-1.5 block text-sm font-bold">What&apos;s new ›</span>
+      </Link>
+      <form action={markNewsSeenAction}>
+        <button aria-label="Hide what's new" className="-mt-2.5 -mr-2.5 grid size-11 place-items-center text-xl text-muted">
+          ×
+        </button>
+      </form>
+    </div>
   );
 }
 
